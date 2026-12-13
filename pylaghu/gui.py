@@ -530,6 +530,7 @@ class PyLaghuIDE:
         self.repo_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         tk.Button(top_bar, text="Open Folder", command=self.open_repo_dialog).pack(side=tk.RIGHT, padx=2)
+        tk.Button(top_bar, text="New Project", command=self.create_project_dialog).pack(side=tk.RIGHT, padx=2)
         tk.Button(top_bar, text="Save (Ctrl+S)", command=self.save_current_file).pack(side=tk.RIGHT, padx=2)
         tk.Button(top_bar, text="Save All", command=self.save_all_dirty).pack(side=tk.RIGHT, padx=2)
         self.stop_run_btn = tk.Button(
@@ -2381,6 +2382,56 @@ class PyLaghuIDE:
         selected = filedialog.askdirectory(title="Select Project Folder")
         if selected:
             self.load_repo(Path(selected))
+    
+    def create_project_dialog(self) -> None:
+        base_dir_str = filedialog.askdirectory(
+            title="Select Parent Folder for New Project",
+            initialdir=str(self.repo_root.parent) if self.repo_root else None,
+        )
+        if not base_dir_str:
+            return
+
+        project_name = simpledialog.askstring(
+            "New Project",
+            "Enter new project folder name:",
+            initialvalue="my_project",
+            parent=self.root,
+        )
+        if not project_name:
+            return
+
+        cleaned = project_name.strip().replace("\\", "/")
+        if not cleaned or "/" in cleaned or cleaned in {".", ".."}:
+            messagebox.showwarning("Invalid Project Name", "Enter a valid single folder name.")
+            return
+
+        project_dir = (Path(base_dir_str) / cleaned).resolve()
+        if project_dir.exists():
+            if not project_dir.is_dir():
+                messagebox.showerror("Name Conflict", f"A file already exists at:\n{project_dir}")
+                return
+            open_existing = messagebox.askyesno(
+                "Folder Already Exists",
+                f"'{project_dir.name}' already exists. Open it as the project folder?",
+            )
+            if open_existing:
+                self.load_repo(project_dir)
+            return
+
+        try:
+            project_dir.mkdir(parents=True, exist_ok=False)
+            starter_file = project_dir / "main.py"
+            starter_file.write_text(
+                '"""Starter script for PyLaghu project."""\n\n\ndef main() -> None:\n    print("Hello from PyLaghu!")\n\n\nif __name__ == "__main__":\n    main()\n',
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            messagebox.showerror("Create Project Error", f"Could not create project:\n{exc}")
+            return
+
+        self.load_repo(project_dir)
+        self.open_file_in_tab(starter_file)
+        self.editor.focus_set()
 
     def _on_tree_double_click(self, _event=None) -> None:
         sel = self.tree.selection()
