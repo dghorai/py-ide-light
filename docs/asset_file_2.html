@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyLaghu — Lightweight Python IDE (README)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --code-bg: #0f172a;
+      --code-text: #f8fafc;
+      --inline-code-bg: #f1f5f9;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    header.doc-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+    }
+
+    header.doc-header h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+    }
+
+    header.doc-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 28px;
+      margin-bottom: 28px;
+    }
+
+    nav.toc h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+    }
+
+    nav.toc ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    nav.toc li {
+      margin: 4px 0;
+    }
+
+    nav.toc a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    nav.toc a:hover {
+      text-decoration: underline;
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 32px;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.45rem;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 1.18rem;
+      color: var(--text);
+    }
+
+    ul, ol {
+      margin: 8px 0 14px;
+      padding-left: 24px;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9em;
+      background: var(--inline-code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 6px;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .note {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin: 12px 0;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="doc-header">
+      <h1>PyLaghu — Lightweight Python IDE</h1>
+      <p>
+        PyLaghu is a lightweight desktop Python IDE built with Python's standard library
+        (<code>tkinter</code>, <code>subprocess</code>, <code>ast</code>, <code>re</code>, <code>json</code>,
+        <code>shlex</code>, <code>threading</code>). It pairs a multi-tab code editor with line numbers,
+        4-space indentation, comment toggling, in-editor search, red-underline diagnostics, and file management
+        with a persistent background Python session (<code>SESSION_RUNNER_CODE</code>), enabling cell execution,
+        line-by-line stepping, non-blocking script/Streamlit runs, variable and DataFrame/array table inspection,
+        docstring lookup, dot-autocomplete, per-project virtual environments, and an integrated Git console.
+      </p>
+    </header>
+
+    <nav class="toc" aria-label="Table of Contents">
+      <h2>Table of Contents</h2>
+      <ol>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#runtime-files">Project &amp; Runtime Files</a></li>
+        <li>
+          <a href="#execution-guide">Step-by-Step Execution Guide with Examples</a>
+          <ol>
+            <li><a href="#step-1">Step 1: Verify Python and <code>tkinter</code></a></li>
+            <li><a href="#step-2">Step 2: Create a Sample Project</a></li>
+            <li><a href="#step-3">Step 3: Launch PyLaghu</a></li>
+            <li><a href="#step-4">Step 4: Configure a Virtual Environment</a></li>
+            <li><a href="#step-5">Step 5: Manage Files, Search, and Dot-Autocomplete</a></li>
+            <li><a href="#step-6">Step 6: Execute Code (Cells, Stepping, Selections, Functions, Files, Streamlit)</a></li>
+            <li><a href="#step-7">Step 7: Inspect Variables, Tables, Docstrings, REPL, and Git</a></li>
+          </ol>
+        </li>
+        <li><a href="#shortcuts">Keyboard Shortcuts &amp; Toolbar Reference</a></li>
+        <li><a href="#configuration">Configuration &amp; Ignored Paths</a></li>
+      </ol>
+    </nav>
+
+    <section id="features">
+      <h2>1. Features</h2>
+      <ul>
+        <li>
+          <strong>Project File Explorer, Auto-Refresh, Search &amp; Git Console:</strong>
+          <ul>
+            <li>Browse project directories in a tree view (automatically skipping <code>.git</code>, <code>__pycache__</code>, <code>.venv</code>, <code>venv</code>, <code>.env</code>, <code>node_modules</code>, <code>.idea</code>, <code>.vscode</code>, and common binary/archive extensions).</li>
+            <li>Right-click inside the file tree to create new files (defaulting to <code>.py</code> when no extension is given), create nested folders, <strong>Rename...</strong> files/folders, <strong>Move To...</strong> another folder or subfolder within the project, or <strong>Delete</strong> files/folders (with automatic tab remapping or cleanup).</li>
+            <li>Automatically refreshes the file tree and reconciles clean open tabs when files or folders change from inside PyLaghu or externally on disk.</li>
+            <li>Search across project text files (<code>Find in Files</code>, up to 200 matches, skipping files larger than 1 MB) and double-click matches to jump directly to the file.</li>
+            <li>Run Git commands asynchronously in the <strong>Git Console</strong> (with <code>Up</code>/<code>Down</code> command history and automatic tree/clean-tab refresh after commands like <code>pull</code>, <code>checkout</code>, <code>switch</code>, <code>merge</code>, <code>rebase</code>, <code>stash</code>, <code>reset</code>, or <code>cherry-pick</code>).</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Per-Project Virtual Environment Management:</strong>
+          <ul>
+            <li>Auto-detects <code>.venv</code>, <code>venv</code>, <code>.env</code>, or <code>env</code> inside the opened project folder.</li>
+            <li>Creates a new <code>.venv</code> in a background thread (<code>Create .venv</code>), selects an existing virtual environment folder (<code>Select Venv Folder</code>), or selects any Python binary (<code>Choose Python</code>).</li>
+            <li>Saves per-project interpreter mappings in <code>pylaghu_venvs.json</code> and configures <code>PYTHONPATH</code>, <code>VIRTUAL_ENV</code>, and <code>PATH</code> for child processes.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Multi-Tab Code Editor &amp; Editing Ergonomics:</strong>
+          <ul>
+            <li>Synchronized left-side <strong>line numbers</strong> gutter that updates as you type, scroll, switch tabs, or resize the editor.</li>
+            <li><strong>4-space indentation</strong> on <code>Tab</code> (or multi-line selection indent), <code>Shift+Tab</code> unindent, and automatic indentation (plus an extra 4 spaces after <code>:</code>) on <code>Return</code>.</li>
+            <li>Toggle comments on the current line or selected lines with <code>Ctrl+/</code>.</li>
+            <li>In-editor search bar (<code>Ctrl+F</code>) with case-insensitive matching, yellow highlight for all matches, distinct highlight for the active match, and <strong>Prev</strong> / <strong>Next</strong> navigation.</li>
+            <li>Real-time syntax coloring for Python keywords, class names, function names, imported modules, strings (including multiline <code>'''</code> / <code>"""</code>), comments, and variables.</li>
+            <li>Red underline diagnostics (<code>syn_error</code>) on syntax errors and unresolved/missing variable names in Python scripts.</li>
+            <li>Active cell highlighting (<code># %%</code> or <code># In[...]:</code> markers) and active step-line highlighting.</li>
+            <li>Session- and import-aware dot-autocomplete popup (<code>obj.</code>) showing methods, classes, submodules, and attributes.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Persistent Session &amp; Non-Blocking Execution:</strong>
+          <ul>
+            <li>Runs a persistent background Python process over JSON-lines (<code>stdin</code>/<code>stdout</code>) so variables, imports, and functions persist across cell runs, line steps, selections, and REPL commands.</li>
+            <li>Runs full scripts (<code>F5</code>) in a background worker thread with live stdout/stderr streaming and a <strong>Stop</strong> button so long-running scripts and <strong>Streamlit</strong> apps do not freeze the editor UI.</li>
+            <li>Supports selected lines or current line (<code>F9</code>), code cells (<code>Ctrl+Enter</code> / <code>Shift+Enter</code>), current function definition/invocation (<code>Run Function</code>), line-by-line stepping (<code>F10</code>), interactive <code>&gt;&gt;&gt;</code> REPL evaluation, and <code>Reset Kernel</code>.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Variable Explorer, Table Viewer &amp; Object Inspector:</strong>
+          <ul>
+            <li>Lists active session variables with <code>Name</code>, <code>Type</code>, <code>Size</code>, and <code>Value</code> preview.</li>
+            <li>Opens a dedicated <strong>Table Viewer</strong> window (up to 500 rows) when double-clicking a variable or clicking <code>Table</code>—supporting <code>pandas</code> DataFrames/Series, <code>numpy</code> scalars/1D/2D arrays, <code>dict</code>, <code>list</code>/<code>tuple</code>/<code>set</code>, and general objects.</li>
+            <li>Displays object types, signatures, source file paths, and docstrings in the <strong>Help / Inspector</strong> tab (<code>Ctrl+I</code>).</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section id="requirements">
+      <h2>2. Requirements</h2>
+      <ul>
+        <li><strong>Python 3.10 or newer</strong> (uses <code>from __future__ import annotations</code>, <code>X | Y</code> union types, and <code>Path.is_relative_to</code>).</li>
+        <li><strong><code>tkinter</code></strong> (bundled with standard Python installers on Windows and macOS; on Debian/Ubuntu Linux, install <code>python3-tk</code> if not present).</li>
+        <li><strong>Optional Python libraries:</strong> <code>pandas</code> and <code>numpy</code> (for rich DataFrame/Series/ndarray summaries and grid formatting in the Variable Explorer and Table Viewer).</li>
+        <li><strong>Optional system tool:</strong> <code>git</code> available on <code>PATH</code> (for the Git Console).</li>
+      </ul>
+    </section>
+
+    <section id="runtime-files">
+      <h2>3. Project &amp; Runtime Files</h2>
+      <p>PyLaghu creates two helper files in the same directory as <code>gui.py</code> / <code>pylaghu.py</code> (<code>APP_DIR</code>):</p>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>pylaghu_venvs.json</code></td>
+            <td>Stores a JSON mapping of resolved project folder paths to their selected Python interpreter paths.</td>
+          </tr>
+          <tr>
+            <td><code>pylaghu_error.log</code></td>
+            <td>Appends timestamped tracebacks for unhandled exceptions and Tkinter callback errors.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="execution-guide">
+      <h2>4. Step-by-Step Execution Guide with Examples</h2>
+
+      <h3 id="step-1">Step 1: Verify Python and <code>tkinter</code></h3>
+      <p>Confirm that Python 3.10+ and <code>tkinter</code> are available on your system:</p>
+      <pre><code>python3 --version
+python3 -m tkinter</code></pre>
+      <p>
+        If <code>python3 -m tkinter</code> opens a small GUI test window, your environment is ready. On Ubuntu/Debian,
+        if <code>tkinter</code> is missing, install it with:
+      </p>
+      <pre><code>sudo apt-get update &amp;&amp; sudo apt-get install -y python3-tk</code></pre>
+
+      <h3 id="step-2">Step 2: Create a Sample Project</h3>
+      <ol>
+        <li>Create a sample project directory and a script (<code>grades.py</code>) that uses <code># %%</code> cells, a function with type hints and a docstring, a parameterless helper function, and structured collections:</li>
+      </ol>
+      <pre><code>mkdir -p ~/projects/student_lab
+cat &lt;&lt;'EOF' &gt; ~/projects/student_lab/grades.py
+import math
+
+# %%
+def average(scores: list[float]) -&gt; float:
+    """Return the arithmetic mean of a list of numeric scores."""
+    return sum(scores) / len(scores)
+
+
+def show_banner() -&gt; str:
+    """Parameterless helper to demonstrate auto-call in Run Function."""
+    msg = "Student Lab Session Ready"
+    print(msg)
+    return msg
+
+
+# %%
+students = [
+    {"name": "Asha", "scores": [88.0, 92.0, 85.0]},
+    {"name": "Rohan", "scores": [76.0, 81.0, 79.0]},
+    {"name": "Meera", "scores": [94.0, 91.0, 96.0]},
+]
+
+averages = {s["name"]: round(average(s["scores"]), 2) for s in students}
+top_score = max(averages.values())
+print("Averages:", averages)
+print("Top score ceil:", math.ceil(top_score))
+EOF</code></pre>
+
+      <h3 id="step-3">Step 3: Launch PyLaghu</h3>
+      <p>Start PyLaghu from your terminal—either with no arguments or by passing a project folder path directly or by double-clicking your launcher script:</p>
+      <pre><code># Option A: Launch empty and click "Open Folder" in the top-right toolbar
+python3 ~/py-ide-light/app.py
+
+# Option B: Launch directly into the sample project folder
+python3 ~/py-ide-light/app.py ~/projects/student_lab
+
+# Option C: Double-click your batch/launcher file (say, pylaghuw.bat) 
+and click "Open Folder"</code></pre>
+
+      <h3 id="step-4">Step 4: Configure a Virtual Environment</h3>
+      <ol>
+        <li>
+          Look at the <strong>Virtual Environment</strong> bar (<code>Interpreter [...]</code>) near the top of the window:
+          <ul>
+            <li>Click <strong>Create .venv</strong> to create <code>~/projects/student_lab/.venv</code> automatically.</li>
+            <li>Or click <strong>Detect Venv</strong> to scan for <code>.venv</code>, <code>venv</code>, <code>.env</code>, or <code>env</code> inside the project folder.</li>
+            <li>Or click <strong>Select Venv Folder</strong> / <strong>Choose Python</strong> to pick an environment located inside or outside the project folder.</li>
+          </ul>
+        </li>
+        <li>PyLaghu immediately binds the chosen interpreter, restarts the background session if needed, and saves the choice in <code>pylaghu_venvs.json</code>.</li>
+      </ol>
+
+      <h3 id="step-5">Step 5: Manage Files, Search, and Dot-Autocomplete</h3>
+      <ol>
+        <li><strong>Open a file:</strong> Double-click <code>grades.py</code> in the <strong>Files</strong> tree on the left pane to open it in an editor tab.</li>
+        <li>
+          <strong>Create, rename, move, or delete files/folders:</strong>
+          <ul>
+            <li>Right-click on a folder (or empty space) in <strong>Files</strong> and select <strong>New File...</strong> or <strong>New Folder...</strong>.</li>
+            <li>Right-click any file or folder and select <strong>Rename...</strong> to rename it in place and update any open editor tabs.</li>
+            <li>Right-click any file or folder and select <strong>Move To...</strong> to move it into another folder or subfolder within the project.</li>
+            <li>Right-click any file or folder and select <strong>Delete</strong> to remove it after confirmation.</li>
+            <li>Changes made via right-click or externally on disk are automatically reflected in the file tree and open tabs.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Use editing shortcuts, line numbers, and in-editor search:</strong>
+          <ul>
+            <li>View line numbers along the left margin of the editor, use <code>Tab</code> / <code>Shift+Tab</code> for 4-space indentation, and press <code>Ctrl+/</code> to comment or uncomment lines.</li>
+            <li>Press <code>Ctrl+F</code> inside the editor to search for words or text within the active file, highlight matches, and step through them with <strong>Prev</strong> and <strong>Next</strong>.</li>
+            <li>Watch for red underlines on syntax errors or unresolved variable names in Python code.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Use dot-autocomplete:</strong>
+          <ul>
+            <li>In <code>grades.py</code>, type <code>math.</code> on a new line. PyLaghu resolves <code>math</code> via the session runner and displays a popup list of attributes (<code>ceil() [func]</code>, <code>pi [attr]</code>, etc.).</li>
+            <li>Press <code>Up</code> / <code>Down</code> to navigate and <code>Tab</code> or <code>Return</code> (or double-click) to insert the selected name; press <code>Esc</code> to dismiss.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Search across the project:</strong>
+          <ul>
+            <li>Enter <code>average</code> in <strong>Find in Files</strong> and press <code>Enter</code>.</li>
+            <li>Double-click any match (<code>grades.py:4: def average(scores: list[float]) -&gt; float:</code>) to open that file.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h3 id="step-6">Step 6: Execute Code (Cells, Stepping, Selections, Functions, Files, Streamlit)</h3>
+      <ol>
+        <li>
+          <strong>Run a code cell (<code>Ctrl+Enter</code> / <code>Shift+Enter</code>):</strong>
+          <ul>
+            <li>Click inside the first <code># %%</code> cell (<code>average</code> and <code>show_banner</code>)—notice the light-blue cell highlight.</li>
+            <li>Press <code>Ctrl+Enter</code> (or click <strong>Run Cell (Ctrl+Enter)</strong>) to execute the cell and define both functions in the persistent session.</li>
+            <li>Or press <code>Shift+Enter</code> (<strong>Run Cell &amp; Next (Shift+Enter)</strong>) to execute the cell and move the cursor to the start of the next cell.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Step line-by-line (<code>F10</code>):</strong>
+          <ul>
+            <li>Click on <code>students = [</code> in the second cell and press <code>F10</code> (<strong>Step Line (F10)</strong>).</li>
+            <li>PyLaghu highlights the active step line in blue, executes non-comment/non-blank lines in the persistent session, prints output/errors to the console, and advances the step highlight to the next executable line.</li>
+          </ul>
+          <div class="note">
+            Because <code>F10</code> executes one line at a time, multi-line statements like <code>students = [...]</code>
+            should be run as a cell with <code>Ctrl+Enter</code> or highlighted and run with <code>F9</code>.
+          </div>
+        </li>
+        <li>
+          <strong>Run selected lines (<code>F9</code>):</strong>
+          <ul>
+            <li>Highlight the <code>students = [ ... ]</code> list literal and press <code>F9</code> (<strong>Run Selection (F9)</strong>). PyLaghu dedents the selected lines and runs them in the session.</li>
+            <li>If no text is selected, <code>F9</code> executes the single line at the cursor.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Run the function at the cursor (<code>Run Function</code>):</strong>
+          <ul>
+            <li>Place the cursor inside <code>show_banner()</code> and click <strong>Run Function</strong>. Because <code>show_banner</code> has no required parameters, PyLaghu defines it in the session <strong>and</strong> automatically calls <code>show_banner()</code>, printing <code>Student Lab Session Ready</code> and <code>'Student Lab Session Ready'</code>.</li>
+            <li>Place the cursor inside <code>average(...)</code> and click <strong>Run Function</strong>. Because <code>average</code> requires <code>scores</code>, PyLaghu defines <code>average</code> in the session and prompts you to call <code>average(...)</code> in the console.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Run the entire <code>.py</code> file or Streamlit app (<code>F5</code>):</strong>
+          <ul>
+            <li>Press <code>F5</code> (<strong>Run File (F5)</strong>) to save all modified tabs and run the script in a background worker thread (launching <code>python -m streamlit run ...</code> when <code>streamlit</code> is imported).</li>
+            <li>The editor stays responsive while output streams to the console, and you can click <strong>Stop</strong> in the top toolbar to terminate a running script or Streamlit server.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Reset the session (<code>Reset Kernel</code>):</strong>
+          <ul>
+            <li>Click <strong>Reset Kernel</strong> in the execution toolbar to terminate the background session process, clear all variables from the Variable Explorer, and reset step state.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h3 id="step-7">Step 7: Inspect Variables, Tables, Docstrings, REPL, and Git</h3>
+      <ol>
+        <li>
+          <strong>Interactive Python Console (<code>&gt;&gt;&gt;</code>):</strong>
+          <ul>
+            <li>Click the <code>&gt;&gt;&gt;</code> input box below the console output, type <code>average([90, 95, 100])</code>, and press <code>Enter</code> to evaluate it in the active session.</li>
+            <li>Assign new variables (e.g., <code>bonus = 5</code>) and use <code>Up</code> / <code>Down</code> arrows to recall previous console commands.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Variable Explorer &amp; Table Viewer:</strong>
+          <ul>
+            <li>Click <strong>Refresh</strong> in the <strong>Variable Explorer</strong> tab on the right pane to view <code>students</code> (<code>list</code>, <code>3 items</code>), <code>averages</code> (<code>dict</code>, <code>3 keys</code>), and <code>top_score</code> (<code>float</code>).</li>
+            <li>Double-click <code>students</code> or <code>averages</code> in the variable list—or type <code>students</code> in <code>Inspect var / df / expr:</code> and click <strong>Table</strong>—to open the <strong>Table Viewer</strong> grid window (displaying up to 500 rows).</li>
+            <li>Click <strong>Print</strong> next to the inspect box to print a detailed summary (including <code>dtypes</code> and <code>head(15)</code> for <code>pandas</code> DataFrames) into the console.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Help / Object Inspector (<code>Ctrl+I</code>):</strong>
+          <ul>
+            <li>Place your cursor on <code>average</code> or <code>math.ceil</code> in the editor and press <code>Ctrl+I</code> (<strong>Inspect Obj (Ctrl+I)</strong>).</li>
+            <li>PyLaghu switches to the <strong>Help / Inspector</strong> tab and displays the object's module/type, call signature, source file path, and docstring.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Git Console:</strong>
+          <ul>
+            <li>Type <code>status</code> (or <code>git status</code>) in the <strong>Git Console</strong> box at the bottom-left and press <code>Enter</code> to run Git in the project root directory and view output in the console.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="shortcuts">
+      <h2>5. Keyboard Shortcuts &amp; Toolbar Reference</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Shortcut</th>
+            <th>Toolbar / UI Control</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Open project folder</td>
+            <td>—</td>
+            <td><strong>Open Folder</strong></td>
+          </tr>
+          <tr>
+            <td>Save active file</td>
+            <td><code>Ctrl+S</code> / <code>Cmd+S</code></td>
+            <td><strong>Save (Ctrl+S)</strong></td>
+          </tr>
+          <tr>
+            <td>Save all modified files</td>
+            <td>—</td>
+            <td><strong>Save All</strong></td>
+          </tr>
+          <tr>
+            <td>Run active <code>.py</code> file / Streamlit app</td>
+            <td><code>F5</code></td>
+            <td><strong>Run File (F5)</strong></td>
+          </tr>
+          <tr>
+            <td>Stop running script / Streamlit process</td>
+            <td>—</td>
+            <td><strong>Stop</strong></td>
+          </tr>
+          <tr>
+            <td>Find in active editor</td>
+            <td><code>Ctrl+F</code> / <code>Cmd+F</code></td>
+            <td>Editor Find bar (<strong>Prev</strong> / <strong>Next</strong>)</td>
+          </tr>
+          <tr>
+            <td>Toggle line / selection comment</td>
+            <td><code>Ctrl+/</code> / <code>Cmd+/</code></td>
+            <td>Editor keyboard shortcut</td>
+          </tr>
+          <tr>
+            <td>Indent (4 spaces) / Unindent</td>
+            <td><code>Tab</code> / <code>Shift+Tab</code></td>
+            <td>Editor keyboard shortcut</td>
+          </tr>
+          <tr>
+            <td>Run selected lines (or current line)</td>
+            <td><code>F9</code></td>
+            <td><strong>Run Selection (F9)</strong></td>
+          </tr>
+          <tr>
+            <td>Step next line</td>
+            <td><code>F10</code></td>
+            <td><strong>Step Line (F10)</strong></td>
+          </tr>
+          <tr>
+            <td>Run current cell</td>
+            <td><code>Ctrl+Enter</code></td>
+            <td><strong>Run Cell (Ctrl+Enter)</strong></td>
+          </tr>
+          <tr>
+            <td>Run current cell &amp; advance cursor</td>
+            <td><code>Shift+Enter</code></td>
+            <td><strong>Run Cell &amp; Next (Shift+Enter)</strong></td>
+          </tr>
+          <tr>
+            <td>Run function at cursor</td>
+            <td>—</td>
+            <td><strong>Run Function</strong></td>
+          </tr>
+          <tr>
+            <td>Inspect object / docstring at cursor</td>
+            <td><code>Ctrl+I</code></td>
+            <td><strong>Inspect Obj (Ctrl+I)</strong></td>
+          </tr>
+          <tr>
+            <td>Reset background Python session</td>
+            <td>—</td>
+            <td><strong>Reset Kernel</strong></td>
+          </tr>
+          <tr>
+            <td>Navigate REPL / Git command history</td>
+            <td><code>Up</code> / <code>Down</code></td>
+            <td><code>&gt;&gt;&gt;</code> Entry / <strong>Git Console</strong> Entry</td>
+          </tr>
+          <tr>
+            <td>Navigate / accept autocomplete</td>
+            <td><code>Up</code> / <code>Down</code> / <code>Tab</code> / <code>Enter</code></td>
+            <td>Dot-autocomplete popup</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="configuration">
+      <h2>6. Configuration &amp; Ignored Paths</h2>
+      <ul>
+        <li><strong>Candidate virtual environment folder names:</strong> <code>.venv</code>, <code>venv</code>, <code>.env</code>, <code>env</code></li>
+        <li><strong>Cell delimiter pattern:</strong> <code>^\s*#(?:\s*%%|\s*In\[[^\]]*\]:?)</code> (matches <code># %%</code> and <code># In[1]:</code> style cell headers)</li>
+        <li><strong>Ignored directories in tree &amp; search:</strong> <code>.git</code>, <code>__pycache__</code>, <code>.venv</code>, <code>venv</code>, <code>.env</code>, <code>node_modules</code>, <code>.idea</code>, <code>.vscode</code></li>
+        <li><strong>Ignored file extensions in search:</strong> <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>, <code>.ico</code>, <code>.pdf</code>, <code>.zip</code>, <code>.tar</code>, <code>.gz</code>, <code>.exe</code>, <code>.dll</code>, <code>.pyc</code></li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

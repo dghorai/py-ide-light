@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local stuff:
+.spyproject/
+pylaghu/pylaghu_error.log
+pylaghu/pylaghu_venvs.json
+.ipynb_checkpoints
