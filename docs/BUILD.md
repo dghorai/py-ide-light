@@ -1,86 +1,50 @@
-Build \& Run Guide — pylaghu (py-ide-light)
+\# Build \& Run Guide — `pylaghu` (`py-ide-light`)
 
 
 
-This document explains how to run pylaghu from source or build a standalone executable on Windows, macOS, or Linux.
+This document explains how to run `pylaghu` from source or build a standalone executable on \*\*Windows\*\*, \*\*macOS\*\*, or \*\*Linux\*\*.
 
 
 
-1\. Prerequisites
+\## 1. Prerequisites
 
 
 
-Before getting started, ensure the following tools are installed:
+\- \*\*Python 3.10+\*\* installed and available on your `PATH`.
+
+\- \*\*Git\*\* to clone the repository.
+
+\- \*\*Linux users only:\*\* Ensure Tk support is installed for `tkinter`.
+
+&#x20; - \*\*Debian / Ubuntu:\*\* `sudo apt update \&\& sudo apt install python3-tk`
+
+&#x20; - \*\*Fedora:\*\* `sudo dnf install python3-tkinter`
+
+&#x20; - \*\*Arch:\*\* `sudo pacman -S tk`
+
+\- \*\*No third-party runtime packages are required.\*\* All runtime dependencies come from the Python standard library.
 
 
 
-Python 3.10+ — Installed and available on your PATH.
-
-Git — Required to clone the repository.
-
-Linux: Tkinter Support
+\## 2. Clone the Repository
 
 
 
-Linux users must ensure that Tk support is installed for tkinter.
+```bash
 
-
-
-Install it using the appropriate package manager:
-
-
-
-Debian / Ubuntu
-
-bash
-
-sudo apt update \&\& sudo apt install python3-tk
-
-
-
-Fedora
-
-bash
-
-sudo dnf install python3-tkinter
-
-
-
-Arch Linux
-
-bash
-
-sudo pacman -S tk
-
-
-
-Note: No third-party runtime packages are required. All runtime dependencies come from the Python standard library.
-
-2\. Clone the Repository
-
-
-
-Clone the repository and navigate to the project directory:
-
-
-
-bash
-
-git clone https://github.com/dghorai/py-ide-light.git
+git clone \[https://github.com/dghorai/py-ide-light.git](https://github.com/dghorai/py-ide-light.git)
 
 cd py-ide-light
 
-
-
-Verify the Project Structure
-
-
-
-Before proceeding, verify that the project has the following structure:
+```
 
 
 
-text
+Verify the project structure before proceeding:
+
+
+
+```text
 
 py-ide-light/
 
@@ -102,9 +66,11 @@ py-ide-light/
 
 └── README.md
 
+```
 
 
-3\. Set Up a Virtual Environment
+
+\## 3. Set Up a Virtual Environment
 
 
 
@@ -112,163 +78,111 @@ Create and activate a clean virtual environment inside the project root.
 
 
 
-Windows (Command Prompt)
+\### Windows (Command Prompt)
 
-cmd
+
+
+```bash
 
 python -m venv .venv
 
 .venv\\Scripts\\activate
 
+```
 
 
-Windows (PowerShell)
 
-powershell
+\### Windows (PowerShell)
+
+
+
+```bash
 
 python -m venv .venv
 
 .\\.venv\\Scripts\\Activate.ps1
 
+```
 
 
-macOS / Linux
 
-bash
+\### macOS / Linux
+
+
+
+```bash
 
 python3 -m venv .venv
 
 source .venv/bin/activate
 
+```
 
 
 
+\## 4. Build a Standalone Executable
 
-Once activated, your terminal should indicate that the virtual environment is active.
 
 
+Building produces a native executable for the operating system you run the build on (`.exe` on Windows, native binary on macOS/Linux).
 
-4\. Build a Standalone Executable
 
 
+1\. Install PyInstaller in your active virtual environment:
 
-Building produces a native executable for the operating system on which you run the build:
 
 
+&#x20;  ```bash
 
-Windows: pylaghu.exe
+&#x20;  pip install pyinstaller
 
-macOS / Linux: pylaghu
+&#x20;  ```
 
-Step 1: Install PyInstaller
 
 
+2\. Run the build script:
 
-Install PyInstaller in your active virtual environment:
 
 
+&#x20;  ```bash
 
-bash
+&#x20;  python build.py
 
-pip install pyinstaller
+&#x20;  ```
 
 
 
-Step 2: Run the Build Script
+3\. Locate the output binary:
 
+&#x20;  - \*\*Windows:\*\* `dist\\pylaghu.exe`
 
+&#x20;  - \*\*macOS / Linux:\*\* `dist/pylaghu`
 
-Execute the build script from the project root:
 
 
+\## 5. Verify \& Share the Build
 
-bash
 
-python build.py
 
+1\. Test from a terminal first so any startup errors remain visible:
 
+&#x20;  - \*\*Windows:\*\* `.\\dist\\pylaghu.exe`
 
-Step 3: Locate the Output Binary
+&#x20;  - \*\*macOS / Linux:\*\* `./dist/pylaghu`
 
 
 
-After a successful build, the executable will be available in the dist/ directory:
+2\. \*\*Permissions on macOS / Linux:\*\* If copying the binary to another machine, ensure it remains executable:
 
 
 
-Operating System	Output Path
+&#x20;  ```bash
 
-Windows	dist\\pylaghu.exe
+&#x20;  chmod +x dist/pylaghu
 
-macOS / Linux	dist/pylaghu
+&#x20;  ```
 
-5\. Verify \& Share the Build
 
-Step 1: Test the Executable
 
-
-
-Run the executable from a terminal first so that any startup errors remain visible.
-
-
-
-Windows:
-
-
-
-powershell
-
-.\\dist\\pylaghu.exe
-
-
-
-
-
-macOS / Linux:
-
-
-
-bash
-
-./dist/pylaghu
-
-
-
-Step 2: Set Executable Permissions (macOS / Linux)
-
-
-
-If you copy the binary to another machine, ensure that it retains executable permissions.
-
-
-
-You can restore them using:
-
-
-
-bash
-
-chmod +x dist/pylaghu
-
-
-
-Step 3: Perform Clean Rebuilds
-
-
-
-The build.py script automatically passes the following PyInstaller options:
-
-
-
-\--clean — Cleans temporary build files and caches.
-
-\--noconfirm — Overwrites existing build outputs without prompting.
-
-
-
-This ensures that previous build/ and dist/ outputs are cleaned and replaced during subsequent builds.
-
-
-
-Build complete! Your standalone pylaghu executable is now ready to test and distribute.
+3\. \*\*Clean rebuilds:\*\* `build.py` automatically passes `--clean --noconfirm`, overwriting previous `build/` and `dist/` outputs cleanly.
 
