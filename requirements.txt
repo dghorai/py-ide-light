@@ -1,0 +1,3 @@
+# No external third-party runtime dependencies required.
+# Users building an executable from source will need PyInstaller:
+# pyinstaller

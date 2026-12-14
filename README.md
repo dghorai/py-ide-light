@@ -29,10 +29,15 @@ Because PyLaghu relies solely on Python's standard library, no third-party `pip`
    ```
    Alternatively, if you are running on Windows, you can double-click the pylaghuw.bat file to launch it directly.
    ```
+---
+
+## 2. Build
+
+Build your own executable for your OS by following the [build guide](docs/BUILD.md).
 
 ---
 
-## 2. Architecture & UI Layout
+## 3. Architecture & UI Layout
 
 ![PyLaghu IDE Architecture & UI Layout](docs/asset_file_1.png)
 
@@ -64,7 +69,7 @@ PyLaghu operates on an event-driven, decoupled multi-process architecture:
 
 ---
 
-## 3. Quick Features Summary
+## 4. Quick Features Summary
 
 * **File Management:** Create, delete, **Rename...**, and **Move To...** files or folders via right-click on the tree view (with auto-refresh on disk changes).
 * **Editor Ergonomics:** Line numbers gutter, 4-space indentation on `Tab` / `Shift+Tab`, auto-indent after `:`, comment toggling (`Ctrl+/`), and import-aware dot-autocomplete (`obj.`).
@@ -76,7 +81,7 @@ PyLaghu operates on an event-driven, decoupled multi-process architecture:
 
 ---
 
-## 4. Citation
+## 5. Citation
 
 If you use **PyLaghu** in your work, project, or documentation, you can cite it as:
 
