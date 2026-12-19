@@ -225,5 +225,6 @@ __marimo__/
 # Local stuff:
 .spyproject/
 pylaghu/pylaghu_error.log
+pylaghu/pylaghu_theme.json
 pylaghu/pylaghu_venvs.json
 .ipynb_checkpoints

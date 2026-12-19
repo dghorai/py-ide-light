@@ -7,8 +7,7 @@ This lightweight Python IDE is designed for standalone projects, making it ideal
 PyLaghu is a single-file desktop Python IDE built entirely with Python's standard library (`tkinter`, `subprocess`, `ast`, `re`, `json`, `shlex`, `threading`). It pairs a multi-tab code editor and project tree explorer with a persistent background Python session (`SESSION_RUNNER_CODE`), enabling interactive cell execution, line-by-line stepping, non-blocking background script runs, variable inspection, docstring lookup, and an integrated Git console.
 
 👉 **View the complete documentation:**  
-[**Interactive Tutorial & User Guide**](docs/asset_file_2.pdf) — Includes step-by-step examples, virtual environment setup, configuration, and keyboard shortcuts.
-
+[**Interactive Tutorial & User Guide**](https://dghorai.github.io/pylaghu/) • [PDF copy](docs/asset_file_2.pdf)
 ---
 
 ## 1. Quick Start
@@ -91,4 +90,4 @@ Ghorai, D. (2026). PyLaghu — Lightweight Python IDE [Computer software; MIT Li
 
 ---
 
-*For detailed setup, shortcuts, and troubleshooting, please open [**tutorial**](docs/asset_file_2.pdf).*
+*For detailed setup, shortcuts, and troubleshooting, please open [**tutorial**](https://dghorai.github.io/pylaghu/).*

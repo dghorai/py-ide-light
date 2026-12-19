@@ -37,27 +37,212 @@ from . import __version__
 APP_DIR = Path(__file__).resolve().parent
 LOG_FILE = APP_DIR / "pylaghu_error.log"
 VENV_CONFIG_FILE = APP_DIR / "pylaghu_venvs.json"
+THEME_CONFIG_FILE = APP_DIR / "pylaghu_theme.json"
 
-# Blue highlight colors for editor tags
-STEP_HIGHLIGHT_BG = "#93c5fd"
-STEP_HIGHLIGHT_FG = "#0f172a"
-CELL_HIGHLIGHT_BG = "#bfdbfe"
-SELECTION_BG = "#2563eb"
-SELECTION_FG = "#ffffff"
-FIND_MATCH_BG = "#fde047"
-FIND_MATCH_FG = "#0f172a"
-
-# Syntax coloring palette
-SYNTAX_COLORS = {
-    "keyword": "#7e22ce",
-    "class_name": "#0e7490",
-    "func_name": "#4338ca",
-    "imported_lib": "#1d4ed8",
-    "string": "#047857",
-    "comment": "#64748b",
-    "variable": "#1e293b",
-    "error": "#dc2626",
+# Theme palettes for eye comfort (light & dark)
+THEMES: dict[str, dict] = {
+    "Light Slate": {
+        "surface_bg": "#f8fafc",
+        "panel_bg": "#ffffff",
+        "subtle_bg": "#f1f5f9",
+        "accent_bg": "#e2e8f0",
+        "accent_active": "#dbeafe",
+        "border_hairline": "#cbd5e1",
+        "text_primary": "#0f172a",
+        "text_muted": "#475569",
+        "exec_bg": "#eef2f6",
+        "exec_btn_bg": "#e2e8f0",
+        "exec_btn_active_bg": "#cbd5e1",
+        "primary_btn_bg": "#2563eb",
+        "primary_btn_fg": "#ffffff",
+        "primary_btn_active_bg": "#1d4ed8",
+        "stop_btn_bg": "#fee2e2",
+        "stop_btn_fg": "#991b1b",
+        "stop_btn_active_bg": "#fecaca",
+        "step_highlight_bg": "#93c5fd",
+        "step_highlight_fg": "#0f172a",
+        "cell_highlight_bg": "#dbeafe",
+        "selection_bg": "#2563eb",
+        "selection_fg": "#ffffff",
+        "find_match_bg": "#fde047",
+        "find_match_fg": "#0f172a",
+        "current_find_bg": "#f97316",
+        "current_find_fg": "#ffffff",
+        "syntax": {
+            "keyword": "#7e22ce",
+            "class_name": "#0e7490",
+            "func_name": "#4338ca",
+            "imported_lib": "#1d4ed8",
+            "string": "#047857",
+            "comment": "#64748b",
+            "variable": "#1e293b",
+            "error": "#dc2626",
+        },
+    },
+    "Warm Paper": {
+        "surface_bg": "#f6f1e7",
+        "panel_bg": "#fcfaf5",
+        "subtle_bg": "#ede5d5",
+        "accent_bg": "#dfd3be",
+        "accent_active": "#d4e2d4",
+        "border_hairline": "#cbbba0",
+        "text_primary": "#2b241b",
+        "text_muted": "#6b5e4c",
+        "exec_bg": "#e9e2d4",
+        "exec_btn_bg": "#ddd3c0",
+        "exec_btn_active_bg": "#cfc2aa",
+        "primary_btn_bg": "#2f6f4e",
+        "primary_btn_fg": "#ffffff",
+        "primary_btn_active_bg": "#24583d",
+        "stop_btn_bg": "#f6d6d6",
+        "stop_btn_fg": "#8a2323",
+        "stop_btn_active_bg": "#ebbaba",
+        "step_highlight_bg": "#a7d3bc",
+        "step_highlight_fg": "#1b2a20",
+        "cell_highlight_bg": "#e4ede6",
+        "selection_bg": "#2f6f4e",
+        "selection_fg": "#ffffff",
+        "find_match_bg": "#f5d77f",
+        "find_match_fg": "#2b241b",
+        "current_find_bg": "#d97706",
+        "current_find_fg": "#ffffff",
+        "syntax": {
+            "keyword": "#8b2f7a",
+            "class_name": "#1b6b7a",
+            "func_name": "#3b4fa3",
+            "imported_lib": "#24588a",
+            "string": "#246b45",
+            "comment": "#7a6d5d",
+            "variable": "#2b241b",
+            "error": "#b91c1c",
+        },
+    },
+    "Nord Frost": {
+        "surface_bg": "#e5e9f0",
+        "panel_bg": "#eceff4",
+        "subtle_bg": "#d8dee9",
+        "accent_bg": "#c8d0de",
+        "accent_active": "#bfcde0",
+        "border_hairline": "#b4bfd0",
+        "text_primary": "#2e3440",
+        "text_muted": "#4c566a",
+        "exec_bg": "#dfe5ee",
+        "exec_btn_bg": "#cfd8e6",
+        "exec_btn_active_bg": "#becad9",
+        "primary_btn_bg": "#5e81ac",
+        "primary_btn_fg": "#ffffff",
+        "primary_btn_active_bg": "#4c6b92",
+        "stop_btn_bg": "#f3d5da",
+        "stop_btn_fg": "#9b2c3b",
+        "stop_btn_active_bg": "#e8bcc4",
+        "step_highlight_bg": "#88c0d0",
+        "step_highlight_fg": "#2e3440",
+        "cell_highlight_bg": "#d8e3ee",
+        "selection_bg": "#5e81ac",
+        "selection_fg": "#ffffff",
+        "find_match_bg": "#ebcb8b",
+        "find_match_fg": "#2e3440",
+        "current_find_bg": "#d08770",
+        "current_find_fg": "#ffffff",
+        "syntax": {
+            "keyword": "#81a1c1",
+            "class_name": "#8fbcbb",
+            "func_name": "#5e81ac",
+            "imported_lib": "#4c566a",
+            "string": "#5e8c6a",
+            "comment": "#616e88",
+            "variable": "#2e3440",
+            "error": "#bf616a",
+        },
+    },
+    "Midnight Dark": {
+        "surface_bg": "#0f172a",
+        "panel_bg": "#111827",
+        "subtle_bg": "#1e293b",
+        "accent_bg": "#334155",
+        "accent_active": "#1d4ed8",
+        "border_hairline": "#334155",
+        "text_primary": "#e2e8f0",
+        "text_muted": "#94a3b8",
+        "exec_bg": "#162033",
+        "exec_btn_bg": "#22304a",
+        "exec_btn_active_bg": "#2d4061",
+        "primary_btn_bg": "#3b82f6",
+        "primary_btn_fg": "#ffffff",
+        "primary_btn_active_bg": "#2563eb",
+        "stop_btn_bg": "#450a0a",
+        "stop_btn_fg": "#fca5a5",
+        "stop_btn_active_bg": "#7f1d1d",
+        "step_highlight_bg": "#1d4ed8",
+        "step_highlight_fg": "#f8fafc",
+        "cell_highlight_bg": "#172036",
+        "selection_bg": "#2563eb",
+        "selection_fg": "#ffffff",
+        "find_match_bg": "#854d0e",
+        "find_match_fg": "#fef08a",
+        "current_find_bg": "#ea580c",
+        "current_find_fg": "#ffffff",
+        "syntax": {
+            "keyword": "#c084fc",
+            "class_name": "#22d3ee",
+            "func_name": "#818cf8",
+            "imported_lib": "#60a5fa",
+            "string": "#34d399",
+            "comment": "#94a3b8",
+            "variable": "#e2e8f0",
+            "error": "#f87171",
+        },
+    },
+    "Catppuccin Mocha": {
+        "surface_bg": "#181825",
+        "panel_bg": "#1e1e2e",
+        "subtle_bg": "#313244",
+        "accent_bg": "#45475a",
+        "accent_active": "#585b70",
+        "border_hairline": "#45475a",
+        "text_primary": "#cdd6f4",
+        "text_muted": "#a6adc8",
+        "exec_bg": "#242436",
+        "exec_btn_bg": "#36364d",
+        "exec_btn_active_bg": "#474763",
+        "primary_btn_bg": "#89b4fa",
+        "primary_btn_fg": "#11111b",
+        "primary_btn_active_bg": "#74c7ec",
+        "stop_btn_bg": "#4c2432",
+        "stop_btn_fg": "#f38ba8",
+        "stop_btn_active_bg": "#6e3246",
+        "step_highlight_bg": "#45475a",
+        "step_highlight_fg": "#f5e0dc",
+        "cell_highlight_bg": "#252638",
+        "selection_bg": "#89b4fa",
+        "selection_fg": "#11111b",
+        "find_match_bg": "#5c4b1e",
+        "find_match_fg": "#f9e2af",
+        "current_find_bg": "#fab387",
+        "current_find_fg": "#11111b",
+        "syntax": {
+            "keyword": "#cba6f7",
+            "class_name": "#89dceb",
+            "func_name": "#89b4fa",
+            "imported_lib": "#74c7ec",
+            "string": "#a6e3a1",
+            "comment": "#7f849c",
+            "variable": "#cdd6f4",
+            "error": "#f38ba8",
+        },
+    },
 }
+
+DEFAULT_THEME_NAME = "Light Slate"
+
+AUTO_CLOSE_PAIRS: dict[str, str] = {
+    "(": ")",
+    "[": "]",
+    "{": "}",
+    '"': '"',
+    "'": "'",
+}
+AUTO_CLOSE_CLOSERS = set(AUTO_CLOSE_PAIRS.values())
 
 PYTHON_KEYWORDS = set(keyword.kwlist) | {"True", "False", "None"}
 BUILTIN_NAMES = set(dir(builtins))
@@ -451,6 +636,34 @@ def save_venv_for_repo(repo_root: Path, python_exe: Path) -> None:
         pass
 
 
+def load_saved_theme() -> str:
+    if not THEME_CONFIG_FILE.is_file():
+        return DEFAULT_THEME_NAME
+    try:
+        data = json.loads(THEME_CONFIG_FILE.read_text(encoding="utf-8"))
+        name = data.get("theme") if isinstance(data, dict) else None
+        return name if name in THEMES else DEFAULT_THEME_NAME
+    except (OSError, json.JSONDecodeError):
+        return DEFAULT_THEME_NAME
+
+
+def save_theme_choice(theme_name: str) -> None:
+    try:
+        THEME_CONFIG_FILE.write_text(json.dumps({"theme": theme_name}, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _hidden_subprocess_kwargs() -> dict:
+    if os.name != "nt":
+        return {}
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startupinfo.wShowWindow = subprocess.SW_HIDE
+    return {"creationflags": creationflags, "startupinfo": startupinfo}
+
+
 def venv_python_path(venv_dir: Path) -> Path | None:
     candidates = [
         venv_dir / "Scripts" / "python.exe",
@@ -467,8 +680,11 @@ def venv_python_path(venv_dir: Path) -> Path | None:
 class PyLaghuIDE:
     def __init__(self, root: tk.Tk, initial_repo: Path | None = None) -> None:
         self.root = root
+        self.current_theme_name = load_saved_theme()
+        self.theme = THEMES[self.current_theme_name]
         self.root.title(f"PyLaghu v{__version__} — Lightweight Python IDE")
         self.root.geometry("1380x840")
+        self.root.configure(bg=self.theme["surface_bg"])
 
         self.repo_root: Path | None = None
         self.selected_python: Path = Path(sys.executable).resolve()
@@ -484,6 +700,18 @@ class PyLaghuIDE:
         self._highlight_after_id: str | None = None
         self._auto_refresh_after_id: str | None = None
         self._repo_snapshot: dict[str, tuple[bool, float]] = {}
+
+        # Track themed widgets
+        self._surface_labels: list[tk.Label] = []
+        self._surface_frames: list[tk.Frame] = []
+        self._panel_labels: list[tk.Label] = []
+        self._panel_frames: list[tk.Frame] = []
+        self._muted_labels: list[tk.Label] = []
+        self._flat_buttons: list[tuple[tk.Button, str, str, str]] = []
+        self._flat_entries: list[tk.Entry] = []
+        self._listboxes: list[tk.Listbox] = []
+        self._scrolled_texts: list[scrolledtext.ScrolledText] = []
+        self._menus: list[tk.Menu] = []
 
         # Non-blocking run-file state (prevents freeze on Streamlit / long-running scripts)
         self._run_file_proc: subprocess.Popen[str] | None = None
@@ -507,13 +735,16 @@ class PyLaghuIDE:
         self._context_target_dir: Path | None = None
         self._context_target_item: Path | None = None
 
-        # In-editor Ctrl+F search state
+        # In-editor Find & Replace bar state (no keyboard 'f'/'F' interception)
         self._find_bar: tk.Frame | None = None
         self._find_var = tk.StringVar()
+        self._replace_var = tk.StringVar()
         self._find_matches: list[tuple[str, str]] = []
         self._find_idx: int = -1
 
+        self._configure_flat_theme()
         self._build_ui()
+        self.apply_theme(self.current_theme_name, persist=False)
         self._update_env_label()
         self._bind_shortcuts()
         self._schedule_auto_refresh()
@@ -521,114 +752,381 @@ class PyLaghuIDE:
         if initial_repo and initial_repo.is_dir():
             self.load_repo(initial_repo)
 
-    def _build_ui(self) -> None:
-        # 1. Main File & Run Toolbar
-        top_bar = tk.Frame(self.root)
-        top_bar.pack(fill=tk.X, padx=8, pady=(8, 4))
+    def _configure_flat_theme(self) -> None:
+        t = self.theme
+        style = ttk.Style(self.root)
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
 
-        self.repo_label = tk.Label(top_bar, text="No project folder open", anchor="w", font=("Segoe UI", 9, "bold"))
-        self.repo_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
-
-        tk.Button(top_bar, text="Open Folder", command=self.open_repo_dialog).pack(side=tk.RIGHT, padx=2)
-        tk.Button(top_bar, text="New Project", command=self.create_project_dialog).pack(side=tk.RIGHT, padx=2)
-        tk.Button(top_bar, text="Save (Ctrl+S)", command=self.save_current_file).pack(side=tk.RIGHT, padx=2)
-        tk.Button(top_bar, text="Save All", command=self.save_all_dirty).pack(side=tk.RIGHT, padx=2)
-        self.stop_run_btn = tk.Button(
-            top_bar, text="Stop", command=self.stop_running_file, state=tk.DISABLED
+        style.configure(".", background=t["surface_bg"], foreground=t["text_primary"], borderwidth=0, relief="flat")
+        style.configure("TFrame", background=t["surface_bg"], relief="flat")
+        style.configure("TPanedwindow", background=t["border_hairline"], sashwidth=2, relief="flat")
+        style.configure("TNotebook", background=t["surface_bg"], tabmargins=[0, 0, 0, 0], borderwidth=0)
+        style.configure(
+            "TNotebook.Tab",
+            background=t["subtle_bg"],
+            foreground=t["text_muted"],
+            padding=[10, 6],
+            borderwidth=0,
+            focuscolor="",
+            font=("Segoe UI", 9),
         )
-        self.stop_run_btn.pack(side=tk.RIGHT, padx=2)
-        self.run_file_btn = tk.Button(top_bar, text="Run File (F5)", command=self.run_active_file)
-        self.run_file_btn.pack(side=tk.RIGHT, padx=(6, 0))
+        style.map(
+            "TNotebook.Tab",
+            background=[("selected", t["panel_bg"]), ("active", t["subtle_bg"])],
+            foreground=[("selected", t["text_primary"]), ("active", t["text_primary"])],
+            font=[("selected", ("Segoe UI", 9)), ("active", ("Segoe UI", 9))],
+            padding=[("selected", [10, 6]), ("active", [10, 6])],
+        )
+        style.configure(
+            "Treeview",
+            background=t["panel_bg"],
+            fieldbackground=t["panel_bg"],
+            foreground=t["text_primary"],
+            borderwidth=0,
+            relief="flat",
+            rowheight=24,
+        )
+        style.configure(
+            "Treeview.Heading",
+            background=t["subtle_bg"],
+            foreground=t["text_primary"],
+            borderwidth=0,
+            relief="flat",
+            font=("Segoe UI", 9, "bold"),
+        )
+        style.map("Treeview", background=[("selected", t["selection_bg"])], foreground=[("selected", t["selection_fg"])])
+        style.configure("Vertical.TScrollbar", background=t["subtle_bg"], troughcolor=t["surface_bg"], borderwidth=0, relief="flat")
+        style.configure("Horizontal.TScrollbar", background=t["subtle_bg"], troughcolor=t["surface_bg"], borderwidth=0, relief="flat")
+        style.configure(
+            "TCombobox",
+            fieldbackground=t["panel_bg"],
+            background=t["accent_bg"],
+            foreground=t["text_primary"],
+            arrowcolor=t["text_primary"],
+            borderwidth=0,
+        )
+
+    def apply_theme(self, theme_name: str, persist: bool = True) -> None:
+        if theme_name not in THEMES:
+            return
+        self.current_theme_name = theme_name
+        self.theme = THEMES[theme_name]
+        t = self.theme
+
+        self.root.configure(bg=t["surface_bg"])
+        self._configure_flat_theme()
+
+        for fr in self._surface_frames:
+            if fr.winfo_exists():
+                fr.configure(bg=t["surface_bg"])
+        for lbl in self._surface_labels:
+            if lbl.winfo_exists():
+                lbl.configure(bg=t["surface_bg"], fg=t["text_primary"])
+        for fr in self._panel_frames:
+            if fr.winfo_exists():
+                fr.configure(bg=t["panel_bg"])
+        for lbl in self._panel_labels:
+            if lbl.winfo_exists():
+                lbl.configure(bg=t["panel_bg"], fg=t["text_primary"])
+        for lbl in self._muted_labels:
+            if lbl.winfo_exists():
+                lbl.configure(bg=lbl.master.cget("bg"), fg=t["text_muted"])
+
+        if hasattr(self, "exec_bar") and self.exec_bar.winfo_exists():
+            self.exec_bar.configure(bg=t["exec_bg"])
+            self.step_status_label.configure(bg=t["exec_bg"], fg=t["text_primary"])
+
+        for btn, role, custom_bg, custom_fg in self._flat_buttons:
+            if not btn.winfo_exists():
+                continue
+            if role == "primary":
+                btn.configure(bg=t["primary_btn_bg"], fg=t["primary_btn_fg"], activebackground=t["primary_btn_active_bg"], activeforeground=t["primary_btn_fg"])
+            elif role == "stop":
+                btn.configure(bg=t["stop_btn_bg"], fg=t["stop_btn_fg"], activebackground=t["stop_btn_active_bg"], activeforeground=t["stop_btn_fg"])
+            elif role == "exec":
+                btn.configure(bg=t["exec_btn_bg"], fg=t["text_primary"], activebackground=t["exec_btn_active_bg"], activeforeground=t["text_primary"])
+            elif role == "custom" and custom_bg and custom_fg:
+                btn.configure(bg=custom_bg, fg=custom_fg, activebackground=t["accent_active"], activeforeground=custom_fg)
+            else:
+                btn.configure(bg=t["accent_bg"], fg=t["text_primary"], activebackground=t["accent_active"], activeforeground=t["text_primary"])
+
+        for ent in self._flat_entries:
+            if ent.winfo_exists():
+                ent.configure(
+                    bg=t["panel_bg"],
+                    fg=t["text_primary"],
+                    insertbackground=t["text_primary"],
+                    highlightbackground=t["border_hairline"],
+                    highlightcolor=t["selection_bg"],
+                )
+
+        for lb in self._listboxes:
+            if lb.winfo_exists():
+                lb.configure(
+                    bg=t["panel_bg"],
+                    fg=t["text_primary"],
+                    highlightbackground=t["border_hairline"],
+                    selectbackground=t["selection_bg"],
+                    selectforeground=t["selection_fg"],
+                )
+
+        for st in self._scrolled_texts:
+            if st.winfo_exists():
+                st.configure(
+                    bg=t["panel_bg"],
+                    fg=t["text_primary"],
+                    highlightbackground=t["border_hairline"],
+                )
+
+        for menu in self._menus:
+            if menu.winfo_exists():
+                menu.configure(bg=t["panel_bg"], fg=t["text_primary"])
+
+        if hasattr(self, "tab_bar") and self.tab_bar.winfo_exists():
+            self.tab_bar.configure(bg=t["subtle_bg"])
+            self._render_tabs()
+
+        if self._find_bar is not None and self._find_bar.winfo_exists():
+            self._find_bar.configure(bg=t["subtle_bg"])
+            for row in self._find_bar.winfo_children():
+                if isinstance(row, tk.Frame):
+                    row.configure(bg=t["subtle_bg"])
+                    for child in row.winfo_children():
+                        if isinstance(child, tk.Label):
+                            is_muted = child is getattr(self, "_find_count_label", None)
+                            child.configure(bg=t["subtle_bg"], fg=t["text_muted"] if is_muted else t["text_primary"])
+                elif isinstance(row, tk.Label):
+                    is_muted = row is getattr(self, "_find_count_label", None)
+                    row.configure(bg=t["subtle_bg"], fg=t["text_muted"] if is_muted else t["text_primary"])
+
+        if hasattr(self, "line_numbers") and self.line_numbers.winfo_exists():
+            self.line_numbers.configure(bg=t["subtle_bg"], fg=t["text_muted"])
+
+        if hasattr(self, "editor") and self.editor.winfo_exists():
+            self.editor.configure(bg=t["panel_bg"], fg=t["text_primary"], insertbackground=t["text_primary"])
+            self.editor.tag_configure("sel", background=t["selection_bg"], foreground=t["selection_fg"])
+            self.editor.tag_configure("step_highlight", background=t["step_highlight_bg"], foreground=t["step_highlight_fg"])
+            self.editor.tag_configure("cell_highlight", background=t["cell_highlight_bg"])
+            self.editor.tag_configure("find_match", background=t["find_match_bg"], foreground=t["find_match_fg"])
+            self.editor.tag_configure("current_find_match", background=t["current_find_bg"], foreground=t["current_find_fg"])
+            self._configure_syntax_tags()
+            self._apply_syntax_highlighting()
+
+        if self._ac_listbox is not None and self._ac_listbox.winfo_exists():
+            self._ac_listbox.configure(
+                bg=t["panel_bg"],
+                fg=t["text_primary"],
+                highlightbackground=t["border_hairline"],
+                selectbackground=t["selection_bg"],
+                selectforeground=t["selection_fg"],
+            )
+
+        if persist:
+            save_theme_choice(theme_name)
+
+    def _make_flat_button(
+        self,
+        parent: tk.Widget,
+        text: str,
+        command,
+        role: str = "default",
+        bg: str | None = None,
+        fg: str | None = None,
+        active_bg: str | None = None,
+        padx: int = 10,
+        pady: int = 4,
+        state: str = tk.NORMAL,
+    ) -> tk.Button:
+        t = self.theme
+        if role == "primary":
+            resolved_bg = t["primary_btn_bg"]
+            resolved_fg = t["primary_btn_fg"]
+            resolved_active = t["primary_btn_active_bg"]
+        elif role == "stop":
+            resolved_bg = t["stop_btn_bg"]
+            resolved_fg = t["stop_btn_fg"]
+            resolved_active = t["stop_btn_active_bg"]
+        elif role == "exec":
+            resolved_bg = t["exec_btn_bg"]
+            resolved_fg = t["text_primary"]
+            resolved_active = t["exec_btn_active_bg"]
+        elif role == "custom" and bg and fg:
+            resolved_bg = bg
+            resolved_fg = fg
+            resolved_active = active_bg or t["accent_active"]
+        else:
+            resolved_bg = bg or t["accent_bg"]
+            resolved_fg = fg or t["text_primary"]
+            resolved_active = active_bg or t["accent_active"]
+
+        btn = tk.Button(
+            parent,
+            text=text,
+            command=command,
+            bg=resolved_bg,
+            fg=resolved_fg,
+            activebackground=resolved_active,
+            activeforeground=resolved_fg,
+            disabledforeground="#94a3b8",
+            relief=tk.FLAT,
+            overrelief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
+            padx=padx,
+            pady=pady,
+            font=("Segoe UI", 9),
+            cursor="hand2",
+            state=state,
+        )
+        self._flat_buttons.append((btn, role, bg or "", fg or ""))
+        return btn
+
+    def _make_flat_entry(self, parent: tk.Widget, textvariable: tk.StringVar, font=("Consolas", 9)) -> tk.Entry:
+        t = self.theme
+        ent = tk.Entry(
+            parent,
+            textvariable=textvariable,
+            font=font,
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            insertbackground=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=t["border_hairline"],
+            highlightcolor=t["selection_bg"],
+        )
+        self._flat_entries.append(ent)
+        return ent
+
+    def _build_ui(self) -> None:
+        t = self.theme
+
+        # 1. Main File Toolbar (Left: repo label | Center: Theme | Right: actions)
+        top_bar = tk.Frame(self.root, bg=t["surface_bg"])
+        top_bar.pack(fill=tk.X, padx=10, pady=(8, 4))
+        self._surface_frames.append(top_bar)
+        top_bar.columnconfigure(0, weight=1)
+        top_bar.columnconfigure(1, weight=0)
+        top_bar.columnconfigure(2, weight=1)
+
+        self.repo_label = tk.Label(
+            top_bar, text="No project folder open", anchor="w", font=("Segoe UI", 9, "bold"), bg=t["surface_bg"], fg=t["text_primary"]
+        )
+        self.repo_label.grid(row=0, column=0, sticky="ew")
+        self._surface_labels.append(self.repo_label)
+
+        theme_center = tk.Frame(top_bar, bg=t["surface_bg"])
+        theme_center.grid(row=0, column=1, padx=12)
+        self._surface_frames.append(theme_center)
+
+        theme_lbl = tk.Label(theme_center, text="Theme:", font=("Segoe UI", 9), bg=t["surface_bg"], fg=t["text_muted"])
+        theme_lbl.pack(side=tk.LEFT, padx=(0, 4))
+        self._muted_labels.append(theme_lbl)
+
+        self.theme_var = tk.StringVar(value=self.current_theme_name)
+        self.theme_combo = ttk.Combobox(
+            theme_center,
+            textvariable=self.theme_var,
+            values=list(THEMES.keys()),
+            state="readonly",
+            width=16,
+        )
+        self.theme_combo.pack(side=tk.LEFT)
+        self.theme_combo.bind("<<ComboboxSelected>>", lambda _e: self.apply_theme(self.theme_var.get(), persist=True))
+
+        top_right = tk.Frame(top_bar, bg=t["surface_bg"])
+        top_right.grid(row=0, column=2, sticky="e")
+        self._surface_frames.append(top_right)
+
+        self._make_flat_button(top_right, "Open Folder", self.open_repo_dialog).pack(side=tk.RIGHT, padx=3)
+        self._make_flat_button(top_right, "New Project", self.create_project_dialog).pack(side=tk.RIGHT, padx=3)
+        self._make_flat_button(top_right, "Save (Ctrl+S)", self.save_current_file).pack(side=tk.RIGHT, padx=3)
+        self._make_flat_button(top_right, "Save All", self.save_all_dirty).pack(side=tk.RIGHT, padx=3)
 
         # 2. Virtual Environment Toolbar
-        env_bar = tk.Frame(self.root)
-        env_bar.pack(fill=tk.X, padx=8, pady=(0, 4))
+        env_bar = tk.Frame(self.root, bg=t["surface_bg"])
+        env_bar.pack(fill=tk.X, padx=10, pady=(0, 4))
+        self._surface_frames.append(env_bar)
 
-        self.env_label = tk.Label(env_bar, text="", anchor="w", font=("Consolas", 9))
+        self.env_label = tk.Label(env_bar, text="", anchor="w", font=("Consolas", 9), bg=t["surface_bg"], fg=t["text_muted"])
         self.env_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self._muted_labels.append(self.env_label)
 
-        self.create_venv_btn = tk.Button(env_bar, text="Create .venv", command=self.create_repo_venv)
-        self.create_venv_btn.pack(side=tk.RIGHT, padx=2)
-        tk.Button(env_bar, text="Choose Python", command=self.choose_python_dialog).pack(side=tk.RIGHT, padx=2)
-        tk.Button(env_bar, text="Select Venv Folder", command=self.choose_venv_folder_dialog).pack(side=tk.RIGHT, padx=2)
-        tk.Button(env_bar, text="Detect Venv", command=lambda: self.detect_repo_venv(prefer_saved=False)).pack(
-            side=tk.RIGHT, padx=2
-        )
+        self.create_venv_btn = self._make_flat_button(env_bar, "Create .venv", self.create_repo_venv)
+        self.create_venv_btn.pack(side=tk.RIGHT, padx=3)
+        self._make_flat_button(env_bar, "Choose Python", self.choose_python_dialog).pack(side=tk.RIGHT, padx=3)
+        self._make_flat_button(env_bar, "Select Venv Folder", self.choose_venv_folder_dialog).pack(side=tk.RIGHT, padx=3)
+        self._make_flat_button(
+            env_bar, "Detect Venv", lambda: self.detect_repo_venv(prefer_saved=False)
+        ).pack(side=tk.RIGHT, padx=3)
 
-        # 3. Execution Toolbar (Cells, Selection, Function, Step, Object Inspector)
-        exec_bg = "#bfdbfe"
-        exec_btn_bg = "#bfdbfe"
-        exec_btn_active_bg = "#eff6ff"
-        exec_fg = "#0f172a"
-
-        exec_bar = tk.Frame(self.root, bg=exec_bg, relief=tk.RIDGE, bd=1)
-        exec_bar.pack(fill=tk.X, padx=8, pady=(0, 4))
+        # 3. Execution Toolbar
+        exec_bar = tk.Frame(self.root, bg=t["exec_bg"], relief=tk.FLAT, bd=0, highlightthickness=0)
+        exec_bar.pack(fill=tk.X, padx=10, pady=(0, 6))
+        self.exec_bar = exec_bar
 
         self.step_status_label = tk.Label(
             exec_bar,
             text="Cursor: Ln 1, Col 0 | Step: 1",
             anchor="w",
             font=("Consolas", 9),
-            bg=exec_bg,
-            fg=exec_fg,
+            bg=t["exec_bg"],
+            fg=t["text_primary"],
         )
-        self.step_status_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(6, 4), pady=2)
+        self.step_status_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(10, 6), pady=5)
 
-        exec_buttons = [
-            ("Reset Kernel", self.reset_session, 2),
-            ("Inspect Obj (Ctrl+I)", self.inspect_symbol_at_cursor, 2),
-            ("Run Function", self.run_current_function, 2),
-            ("Run Cell & Next (Shift+Enter)", lambda: self.run_current_cell(advance=True), 2),
-            ("Run Cell (Ctrl+Enter)", lambda: self.run_current_cell(advance=False), 2),
-            ("Run Selection (F9)", self.run_selected_lines, 2),
-            ("Step Line (F10)", self.step_next_line, 2),
-        ]
+        self.run_file_btn = self._make_flat_button(
+            exec_bar,
+            "Run File (F5)",
+            self.run_active_file,
+            role="primary",
+        )
+        self.run_file_btn.pack(side=tk.RIGHT, padx=(4, 8), pady=4)
 
-        for label, cmd, pad_x in exec_buttons:
-            tk.Button(
-                exec_bar,
-                text=label,
-                command=cmd,
-                bg=exec_btn_bg,
-                fg=exec_fg,
-                activebackground=exec_btn_active_bg,
-                activeforeground=exec_fg,
-                relief=tk.RAISED,
-                bd=1,
-                padx=6,
-                pady=1,
-            ).pack(side=tk.RIGHT, padx=pad_x, pady=2)
+        self.stop_run_btn = self._make_flat_button(
+            exec_bar,
+            "Stop",
+            self.stop_running_file,
+            role="stop",
+            state=tk.DISABLED,
+        )
+        self.stop_run_btn.pack(side=tk.RIGHT, padx=3, pady=4)
 
-        # self.step_status_label = tk.Label(exec_bar, text="Cursor: Ln 1, Col 0 | Step: 1", anchor="w", font=("Consolas", 9))
-        # self.step_status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        for label, cmd in [
+            ("Reset Kernel", self.reset_session),
+            ("Run Cell (Ctrl+Enter)", lambda: self.run_current_cell(advance=False)),
+            ("Run Selection (F9)", self.run_selected_lines),
+        ]:
+            self._make_flat_button(exec_bar, label, cmd, role="exec").pack(side=tk.RIGHT, padx=3, pady=4)
 
-        # tk.Button(exec_bar, text="Reset Kernel", command=self.reset_session).pack(side=tk.RIGHT, padx=2)
-        # tk.Button(exec_bar, text="Inspect Obj (Ctrl+I)", command=self.inspect_symbol_at_cursor).pack(side=tk.RIGHT, padx=2)
-        # tk.Button(exec_bar, text="Run Function", command=self.run_current_function).pack(side=tk.RIGHT, padx=2)
-        # tk.Button(exec_bar, text="Run Cell & Next (Shift+Enter)", command=lambda: self.run_current_cell(advance=True)).pack(
-        #     side=tk.RIGHT, padx=2
-        # )
-        # tk.Button(exec_bar, text="Run Cell (Ctrl+Enter)", command=lambda: self.run_current_cell(advance=False)).pack(
-        #     side=tk.RIGHT, padx=2
-        # )
-        # tk.Button(exec_bar, text="Run Selection (F9)", command=self.run_selected_lines).pack(side=tk.RIGHT, padx=2)
-        # tk.Button(exec_bar, text="Step Line (F10)", command=self.step_next_line).pack(side=tk.RIGHT, padx=2)
-
-        # Main 3-column Layout: Left (Files/Search/Git Console) | Center (Editor + Console) | Right (Variable Explorer & Help)
+        # Main 3-column Layout: Left (Files + Find in Files) | Center (Editor) | Right (Notebook)
         main_pane = ttk.PanedWindow(self.root, orient=tk.HORIZONTAL)
-        main_pane.pack(fill=tk.BOTH, expand=True, padx=8, pady=4)
+        main_pane.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
 
-        # --- LEFT PANE: Files + Folder Search + Git Console ---
-        left_sidebar = tk.Frame(main_pane, width=280)
+        # --- LEFT PANE: Files (top) + Find in Files (middle) ---
+        left_sidebar = tk.Frame(main_pane, width=270, bg=t["surface_bg"])
+        self._surface_frames.append(left_sidebar)
+        left_split = ttk.PanedWindow(left_sidebar, orient=tk.VERTICAL)
+        left_split.pack(fill=tk.BOTH, expand=True)
 
-        tk.Label(left_sidebar, text="Files", anchor="w", font=("Segoe UI", 9, "bold")).pack(fill=tk.X)
-        self.tree = ttk.Treeview(left_sidebar, show="tree", height=12)
+        files_section = tk.Frame(left_split, bg=t["surface_bg"])
+        self._surface_frames.append(files_section)
+        files_lbl = tk.Label(
+            files_section, text="Files", anchor="w", font=("Segoe UI", 9, "bold"), bg=t["surface_bg"], fg=t["text_primary"]
+        )
+        files_lbl.pack(fill=tk.X, pady=(0, 4))
+        self._surface_labels.append(files_lbl)
+        self.tree = ttk.Treeview(files_section, show="tree", height=12)
         self.tree.pack(fill=tk.BOTH, expand=True)
         self.tree.bind("<Double-1>", self._on_tree_double_click)
         self.tree.bind("<Button-3>", self._on_tree_right_click)
         self.tree.bind("<Button-2>", self._on_tree_right_click)
+        left_split.add(files_section, weight=3)
 
-        self.files_menu = tk.Menu(self.tree, tearoff=0)
+        self.files_menu = tk.Menu(self.tree, tearoff=0, bg=t["panel_bg"], fg=t["text_primary"], bd=0, relief=tk.FLAT)
+        self._menus.append(self.files_menu)
         self.files_menu.add_command(
             label="New File...", command=lambda: self.create_new_file_dialog(self._context_target_dir)
         )
@@ -647,95 +1145,141 @@ class PyLaghuIDE:
             label="Delete", command=lambda: self.delete_file_or_folder(self._context_target_item)
         )
 
-        tk.Label(left_sidebar, text="Find in Files", anchor="w", font=("Segoe UI", 9, "bold")).pack(fill=tk.X, pady=(8, 0))
-        search_row = tk.Frame(left_sidebar)
-        search_row.pack(fill=tk.X, pady=(2, 2))
+        search_section = tk.Frame(left_split, bg=t["surface_bg"])
+        self._surface_frames.append(search_section)
+        search_lbl = tk.Label(
+            search_section, text="Find in Files", anchor="w", font=("Segoe UI", 9, "bold"), bg=t["surface_bg"], fg=t["text_primary"]
+        )
+        search_lbl.pack(fill=tk.X, pady=(8, 4))
+        self._surface_labels.append(search_lbl)
+        search_row = tk.Frame(search_section, bg=t["surface_bg"])
+        search_row.pack(fill=tk.X, pady=(0, 4))
+        self._surface_frames.append(search_row)
 
         self.search_var = tk.StringVar()
-        search_entry = tk.Entry(search_row, textvariable=self.search_var)
-        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        search_entry = self._make_flat_entry(search_row, self.search_var)
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=3)
         search_entry.bind("<Return>", lambda _e: self.search_in_repo())
-        tk.Button(search_row, text="Find", command=self.search_in_repo).pack(side=tk.LEFT, padx=(4, 0))
+        self._make_flat_button(search_row, "Find", self.search_in_repo, padx=8, pady=3).pack(
+            side=tk.LEFT, padx=(6, 0)
+        )
 
-        self.search_results = tk.Listbox(left_sidebar, height=6, font=("Consolas", 9))
-        self.search_results.pack(fill=tk.X, pady=(0, 8))
+        self.search_results = tk.Listbox(
+            search_section,
+            height=7,
+            font=("Consolas", 9),
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=t["border_hairline"],
+            selectbackground=t["selection_bg"],
+            selectforeground=t["selection_fg"],
+        )
+        self.search_results.pack(fill=tk.BOTH, expand=True)
         self.search_results.bind("<Double-1>", self._on_search_result_double_click)
+        self._listboxes.append(self.search_results)
+        left_split.add(search_section, weight=2)
 
-        tk.Label(left_sidebar, text="Git Console", anchor="w", font=("Segoe UI", 9, "bold")).pack(fill=tk.X)
-        git_cmd_row = tk.Frame(left_sidebar)
-        git_cmd_row.pack(fill=tk.X, pady=(2, 2))
-
-        self.git_cmd_var = tk.StringVar()
-        self.git_cmd_entry = tk.Entry(git_cmd_row, textvariable=self.git_cmd_var, font=("Consolas", 9))
-        self.git_cmd_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        self.git_cmd_entry.bind("<Return>", lambda _e: self.run_git_console_command())
-        self.git_cmd_entry.bind("<Up>", self._on_git_cmd_history_up)
-        self.git_cmd_entry.bind("<Down>", self._on_git_cmd_history_down)
-
-        self.git_run_btn = tk.Button(git_cmd_row, text="Run", command=self.run_git_console_command)
-        self.git_run_btn.pack(side=tk.LEFT, padx=(4, 0))
+        left_footer = tk.Frame(left_sidebar, height=12, bg=t["surface_bg"])
+        left_footer.pack(fill=tk.X)
+        self._surface_frames.append(left_footer)
 
         main_pane.add(left_sidebar, weight=1)
 
-        # --- CENTER PANE: Multi-tab Editor + Interactive Console ---
-        center_pane = ttk.PanedWindow(main_pane, orient=tk.VERTICAL)
-        main_pane.add(center_pane, weight=3)
-
-        editor_container = tk.Frame(center_pane)
-        self.tab_bar = tk.Frame(editor_container)
+        # --- CENTER PANE: Multi-tab Editor with H & V Scrollbars + Aligned Line Numbers ---
+        editor_container = tk.Frame(main_pane, bg=t["panel_bg"])
+        self._panel_frames.append(editor_container)
+        self.tab_bar = tk.Frame(editor_container, bg=t["subtle_bg"])
         self.tab_bar.pack(fill=tk.X)
 
-        # Ctrl+F Find bar (hidden until toggled)
+        # Find & Replace bar (hidden until toggled via menu/button; no 'f'/'F' key interception)
         self._build_find_bar(editor_container)
 
-        editor_body = tk.Frame(editor_container)
+        editor_body = tk.Frame(editor_container, bg=t["panel_bg"])
         editor_body.pack(fill=tk.BOTH, expand=True)
         self._editor_body = editor_body
+        self._panel_frames.append(editor_body)
 
         self.line_numbers = tk.Text(
             editor_body,
             width=5,
             padx=6,
-            pady=0,
+            pady=4,
+            spacing1=0,
+            spacing3=0,
             font=("Consolas", 11),
-            bg="#f1f5f9",
-            fg="#64748b",
+            bg=t["subtle_bg"],
+            fg=t["text_muted"],
             bd=0,
+            relief=tk.FLAT,
             highlightthickness=0,
             state=tk.DISABLED,
             takefocus=0,
             wrap=tk.NONE,
             cursor="arrow",
         )
-        self.line_numbers.pack(side=tk.LEFT, fill=tk.Y)
+        self.line_numbers.grid(row=0, column=0, sticky="ns")
 
-        self.editor = scrolledtext.ScrolledText(
+        self.editor = tk.Text(
             editor_body,
             font=("Consolas", 11),
+            padx=4,
+            pady=4,
+            spacing1=0,
+            spacing3=0,
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            insertbackground=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
             undo=True,
             wrap=tk.NONE,
-            yscrollcommand=self._on_editor_yscroll,
         )
+        editor_vsb = ttk.Scrollbar(editor_body, orient=tk.VERTICAL, command=self._on_editor_vsb)
+        editor_hsb = ttk.Scrollbar(editor_body, orient=tk.HORIZONTAL, command=self.editor.xview)
+        self.editor.configure(yscrollcommand=self._on_editor_yscroll, xscrollcommand=editor_hsb.set)
         self.line_numbers.configure(yscrollcommand=self._on_line_numbers_yscroll)
 
-        self.editor.tag_configure("sel", background=SELECTION_BG, foreground=SELECTION_FG)
-        self.editor.tag_configure("step_highlight", background=STEP_HIGHLIGHT_BG, foreground=STEP_HIGHLIGHT_FG)
-        self.editor.tag_configure("cell_highlight", background=CELL_HIGHLIGHT_BG)
-        self.editor.tag_configure("find_match", background=FIND_MATCH_BG, foreground=FIND_MATCH_FG)
-        self.editor.tag_configure("current_find_match", background="#f97316", foreground="#ffffff")
+        self.editor.grid(row=0, column=1, sticky="nsew")
+        editor_vsb.grid(row=0, column=2, sticky="ns")
+        editor_hsb.grid(row=1, column=1, sticky="ew")
+        editor_body.rowconfigure(0, weight=1)
+        editor_body.columnconfigure(1, weight=1)
+
+        # Editor right-click context menu
+        self.editor_menu = tk.Menu(self.editor, tearoff=0, bg=t["panel_bg"], fg=t["text_primary"], bd=0, relief=tk.FLAT)
+        self._menus.append(self.editor_menu)
+        self.editor_menu.add_command(label="Select All", command=self.editor_select_all)
+        self.editor_menu.add_command(label="Find in File...", command=self.open_find_bar)
+        self.editor_menu.add_command(label="Replace in File...", command=self.open_replace_bar)
+        self.editor_menu.add_separator()
+        self.editor_menu.add_command(label="Cut", command=self.editor_cut)
+        self.editor_menu.add_command(label="Copy", command=self.editor_copy)
+        self.editor_menu.add_command(label="Paste", command=self.editor_paste)
+        self.editor_menu.add_separator()
+        self.editor_menu.add_command(label="Toggle Comment", command=self.toggle_comment_selection)
+
+        self.editor.tag_configure("sel", background=t["selection_bg"], foreground=t["selection_fg"])
+        self.editor.tag_configure("step_highlight", background=t["step_highlight_bg"], foreground=t["step_highlight_fg"])
+        self.editor.tag_configure("cell_highlight", background=t["cell_highlight_bg"])
+        self.editor.tag_configure("find_match", background=t["find_match_bg"], foreground=t["find_match_fg"])
+        self.editor.tag_configure("current_find_match", background=t["current_find_bg"], foreground=t["current_find_fg"])
         self._configure_syntax_tags()
         self.editor.tag_raise("sel")
-        self.editor.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         self.editor.bind("<<Modified>>", self._on_editor_modified)
         self.editor.bind("<ButtonRelease-1>", self._on_editor_click)
+        self.editor.bind("<Button-3>", self._on_editor_right_click)
+        self.editor.bind("<Button-2>", self._on_editor_right_click)
         self.editor.bind("<KeyRelease>", self._on_editor_key_release)
         self.editor.bind("<KeyPress>", self._on_editor_key_press)
-        self.editor.bind("<FocusOut>", lambda _e: self.root.after(120, self._check_autocomplete_focus))
+        self.editor.bind("<BackSpace>", self._handle_backspace_key)
+        self.editor.bind("<FocusOut>", lambda _e: self.root.after(160, self._check_autocomplete_focus))
         self.editor.bind("<Control-Return>", lambda _e: self._handle_ctrl_enter())
         self.editor.bind("<Shift-Return>", lambda _e: self._handle_shift_enter())
-        self.editor.bind("<Control-f>", lambda _e: self.open_find_bar())
-        self.editor.bind("<Command-f>", lambda _e: self.open_find_bar())
         self.editor.bind("<Control-slash>", lambda _e: self.toggle_comment_selection())
         self.editor.bind("<Control-question>", lambda _e: self.toggle_comment_selection())
         self.editor.bind("<Command-slash>", lambda _e: self.toggle_comment_selection())
@@ -744,64 +1288,55 @@ class PyLaghuIDE:
         self.editor.bind("<ISO_Left_Tab>", self._handle_shift_tab_key)
         self.editor.bind("<Return>", self._handle_return_key)
         self.editor.bind("<Configure>", lambda _e: self._sync_line_numbers())
-        center_pane.add(editor_container, weight=3)
+        self.editor.bind("<MouseWheel>", lambda _e: self.root.after_idle(self._sync_line_numbers))
+        self.editor.bind("<Button-4>", lambda _e: self.root.after_idle(self._sync_line_numbers))
+        self.editor.bind("<Button-5>", lambda _e: self.root.after_idle(self._sync_line_numbers))
+        main_pane.add(editor_container, weight=3)
 
-        console_container = tk.Frame(center_pane)
-        console_header = tk.Frame(console_container)
-        console_header.pack(fill=tk.X)
-        tk.Label(console_header, text="Interactive Python Console", anchor="w", font=("Segoe UI", 9, "bold")).pack(
-            side=tk.LEFT
-        )
-        tk.Button(console_header, text="Clear", command=self.clear_output).pack(side=tk.RIGHT)
-
-        self.output = scrolledtext.ScrolledText(
-            console_container,
-            height=11,
-            font=("Consolas", 10),
-            state=tk.DISABLED,
-        )
-        self.output.pack(fill=tk.BOTH, expand=True)
-
-        repl_row = tk.Frame(console_container)
-        repl_row.pack(fill=tk.X, pady=(3, 0))
-        tk.Label(repl_row, text=">>>", font=("Consolas", 10, "bold")).pack(side=tk.LEFT, padx=(2, 4))
-        self.repl_var = tk.StringVar()
-        self.repl_entry = tk.Entry(repl_row, textvariable=self.repl_var, font=("Consolas", 10))
-        self.repl_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        self.repl_entry.bind("<Return>", lambda _e: self.run_repl_command())
-        self.repl_entry.bind("<Up>", self._on_repl_history_up)
-        self.repl_entry.bind("<Down>", self._on_repl_history_down)
-        tk.Button(repl_row, text="Eval", command=self.run_repl_command).pack(side=tk.LEFT, padx=(4, 0))
-
-        center_pane.add(console_container, weight=2)
-
-        # --- RIGHT PANE: Variable Explorer + Help/Docstring Inspector ---
-        right_notebook = ttk.Notebook(main_pane, width=380)
+        # --- RIGHT PANE: Notebook Tabs ---
+        # (i) Variable Explorer & Help | (ii) Git Console | (iii) Python Console (Eval)
+        right_notebook = ttk.Notebook(main_pane, width=410)
         main_pane.add(right_notebook, weight=2)
+        self.right_notebook = right_notebook
 
-        # Tab 1: Variable Explorer
-        var_tab = tk.Frame(right_notebook)
-        right_notebook.add(var_tab, text="Variable Explorer")
+        # Tab (i): Variable Explorer & Help / Inspector
+        var_help_tab = tk.Frame(right_notebook, bg=t["panel_bg"])
+        right_notebook.add(var_help_tab, text="Variable Explorer & Help")
+        self._panel_frames.append(var_help_tab)
 
-        exp_top = tk.Frame(var_tab)
+        var_help_split = ttk.PanedWindow(var_help_tab, orient=tk.VERTICAL)
+        var_help_split.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
+
+        var_section = tk.Frame(var_help_split, bg=t["panel_bg"])
+        self._panel_frames.append(var_section)
+        exp_top = tk.Frame(var_section, bg=t["panel_bg"])
         exp_top.pack(fill=tk.X, padx=4, pady=(4, 2))
-        tk.Label(exp_top, text="Inspect var / df / expr:", anchor="w").pack(side=tk.LEFT)
-        tk.Button(exp_top, text="Refresh", command=self.refresh_session_vars).pack(side=tk.RIGHT)
+        self._panel_frames.append(exp_top)
+        exp_lbl = tk.Label(exp_top, text="Inspect var / df / expr:", anchor="w", bg=t["panel_bg"], fg=t["text_primary"])
+        exp_lbl.pack(side=tk.LEFT)
+        self._panel_labels.append(exp_lbl)
+        self._make_flat_button(exp_top, "Refresh", self.refresh_session_vars, padx=8, pady=2).pack(side=tk.RIGHT)
 
-        exp_input_row = tk.Frame(var_tab)
+        exp_input_row = tk.Frame(var_section, bg=t["panel_bg"])
         exp_input_row.pack(fill=tk.X, padx=4, pady=(0, 4))
+        self._panel_frames.append(exp_input_row)
         self.explorer_var = tk.StringVar()
-        self.explorer_entry = tk.Entry(exp_input_row, textvariable=self.explorer_var, font=("Consolas", 9))
-        self.explorer_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.explorer_entry = self._make_flat_entry(exp_input_row, self.explorer_var)
+        self.explorer_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=2)
         self.explorer_entry.bind("<Return>", lambda _e: self.inspect_explorer_expr())
-        tk.Button(exp_input_row, text="Table", command=self.open_explorer_table_from_input).pack(side=tk.LEFT, padx=(4, 0))
-        tk.Button(exp_input_row, text="Print", command=self.inspect_explorer_expr).pack(side=tk.LEFT, padx=(2, 0))
+        self._make_flat_button(exp_input_row, "Table", self.open_explorer_table_from_input, padx=8, pady=2).pack(
+            side=tk.LEFT, padx=(4, 0)
+        )
+        self._make_flat_button(exp_input_row, "Print", self.inspect_explorer_expr, padx=8, pady=2).pack(
+            side=tk.LEFT, padx=(3, 0)
+        )
 
-        tree_wrap = tk.Frame(var_tab)
-        tree_wrap.pack(fill=tk.BOTH, expand=True, padx=4, pady=(0, 4))
+        tree_wrap = tk.Frame(var_section, bg=t["panel_bg"])
+        tree_wrap.pack(fill=tk.BOTH, expand=True, padx=4, pady=(0, 2))
+        self._panel_frames.append(tree_wrap)
 
         cols = ("name", "type", "size", "value")
-        self.var_tree = ttk.Treeview(tree_wrap, columns=cols, show="headings", height=16)
+        self.var_tree = ttk.Treeview(tree_wrap, columns=cols, show="headings", height=10)
         self.var_tree.heading("name", text="Name")
         self.var_tree.heading("type", text="Type")
         self.var_tree.heading("size", text="Size")
@@ -809,8 +1344,8 @@ class PyLaghuIDE:
 
         self.var_tree.column("name", width=90, anchor="w")
         self.var_tree.column("type", width=105, anchor="w")
-        self.var_tree.column("size", width=75, anchor="w")
-        self.var_tree.column("value", width=140, anchor="w")
+        self.var_tree.column("size", width=70, anchor="w")
+        self.var_tree.column("value", width=135, anchor="w")
 
         vsb = ttk.Scrollbar(tree_wrap, orient="vertical", command=self.var_tree.yview)
         self.var_tree.configure(yscrollcommand=vsb.set)
@@ -818,31 +1353,145 @@ class PyLaghuIDE:
         vsb.pack(side=tk.RIGHT, fill=tk.Y)
         self.var_tree.bind("<Double-1>", self._on_var_tree_double_click)
 
-        tk.Label(
-            var_tab,
-            text="Tip: Double-click a DataFrame, array, dict, or list to open the Table Viewer.",
+        var_tip = tk.Label(
+            var_section,
+            text="Tip: Double-click a DataFrame, array, dict, or list to open Table Viewer.",
             anchor="w",
             font=("Segoe UI", 8),
-        ).pack(fill=tk.X, padx=4, pady=(0, 4))
-
-        # Tab 2: Help / Object Inspector
-        help_tab = tk.Frame(right_notebook)
-        right_notebook.add(help_tab, text="Help / Inspector")
-
-        help_top = tk.Frame(help_tab)
-        help_top.pack(fill=tk.X, padx=4, pady=(4, 2))
-        self.doc_symbol_var = tk.StringVar()
-        doc_entry = tk.Entry(help_top, textvariable=self.doc_symbol_var, font=("Consolas", 9))
-        doc_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        doc_entry.bind("<Return>", lambda _e: self.lookup_doc_symbol(self.doc_symbol_var.get()))
-        tk.Button(help_top, text="Docs", command=lambda: self.lookup_doc_symbol(self.doc_symbol_var.get())).pack(
-            side=tk.LEFT, padx=(4, 0)
+            bg=t["panel_bg"],
+            fg=t["text_muted"],
         )
+        var_tip.pack(fill=tk.X, padx=4, pady=(0, 4))
+        self._muted_labels.append(var_tip)
+        var_help_split.add(var_section, weight=3)
 
-        self.help_text = scrolledtext.ScrolledText(help_tab, font=("Consolas", 9), state=tk.DISABLED, wrap=tk.WORD)
+        help_section = tk.Frame(var_help_split, bg=t["panel_bg"])
+        self._panel_frames.append(help_section)
+        help_lbl = tk.Label(
+            help_section, text="Help / Inspector", anchor="w", font=("Segoe UI", 9, "bold"), bg=t["panel_bg"], fg=t["text_primary"]
+        )
+        help_lbl.pack(fill=tk.X, padx=4, pady=(4, 2))
+        self._panel_labels.append(help_lbl)
+
+        help_top = tk.Frame(help_section, bg=t["panel_bg"])
+        help_top.pack(fill=tk.X, padx=4, pady=(0, 4))
+        self._panel_frames.append(help_top)
+        self.doc_symbol_var = tk.StringVar()
+        doc_entry = self._make_flat_entry(help_top, self.doc_symbol_var)
+        doc_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=2)
+        doc_entry.bind("<Return>", lambda _e: self.lookup_doc_symbol(self.doc_symbol_var.get()))
+        self._make_flat_button(
+            help_top, "Docs", lambda: self.lookup_doc_symbol(self.doc_symbol_var.get()), padx=8, pady=2
+        ).pack(side=tk.LEFT, padx=(4, 0))
+
+        self.help_text = scrolledtext.ScrolledText(
+            help_section,
+            font=("Consolas", 9),
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=t["border_hairline"],
+            state=tk.DISABLED,
+            wrap=tk.WORD,
+        )
         self.help_text.pack(fill=tk.BOTH, expand=True, padx=4, pady=(0, 4))
-        self.right_notebook = right_notebook
-        self.help_tab = help_tab
+        self._scrolled_texts.append(self.help_text)
+        var_help_split.add(help_section, weight=2)
+        self.help_tab = var_help_tab
+
+        # Tab (ii): Git Console
+        git_tab = tk.Frame(right_notebook, bg=t["panel_bg"])
+        right_notebook.add(git_tab, text="Git Console")
+        self._panel_frames.append(git_tab)
+
+        git_header = tk.Frame(git_tab, bg=t["panel_bg"])
+        git_header.pack(fill=tk.X, padx=8, pady=(8, 4))
+        self._panel_frames.append(git_header)
+        git_lbl = tk.Label(git_header, text="Git Console", anchor="w", font=("Segoe UI", 9, "bold"), bg=t["panel_bg"], fg=t["text_primary"])
+        git_lbl.pack(side=tk.LEFT)
+        self._panel_labels.append(git_lbl)
+        self._make_flat_button(git_header, "Clear", self.clear_git_output, padx=8, pady=2).pack(side=tk.RIGHT)
+
+        git_cmd_row = tk.Frame(git_tab, bg=t["panel_bg"])
+        git_cmd_row.pack(fill=tk.X, padx=8, pady=(0, 6))
+        self._panel_frames.append(git_cmd_row)
+        git_prefix = tk.Label(git_cmd_row, text="$ git", font=("Consolas", 9, "bold"), bg=t["panel_bg"], fg=t["text_muted"])
+        git_prefix.pack(side=tk.LEFT, padx=(0, 6))
+        self._muted_labels.append(git_prefix)
+        self.git_cmd_var = tk.StringVar()
+        self.git_cmd_entry = self._make_flat_entry(git_cmd_row, self.git_cmd_var)
+        self.git_cmd_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=3)
+        self.git_cmd_entry.bind("<Return>", lambda _e: self.run_git_console_command())
+        self.git_cmd_entry.bind("<Up>", self._on_git_cmd_history_up)
+        self.git_cmd_entry.bind("<Down>", self._on_git_cmd_history_down)
+        self.git_run_btn = self._make_flat_button(git_cmd_row, "Run", self.run_git_console_command, padx=10, pady=3)
+        self.git_run_btn.pack(side=tk.LEFT, padx=(6, 0))
+
+        self.git_output = scrolledtext.ScrolledText(
+            git_tab,
+            font=("Consolas", 9),
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=t["border_hairline"],
+            state=tk.DISABLED,
+            wrap=tk.WORD,
+        )
+        self.git_output.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
+        self._scrolled_texts.append(self.git_output)
+
+        # Tab (iii): Python Console (Eval)
+        eval_tab = tk.Frame(right_notebook, bg=t["panel_bg"])
+        right_notebook.add(eval_tab, text="Python Console (Eval)")
+        self._panel_frames.append(eval_tab)
+
+        eval_header = tk.Frame(eval_tab, bg=t["panel_bg"])
+        eval_header.pack(fill=tk.X, padx=8, pady=(8, 4))
+        self._panel_frames.append(eval_header)
+        eval_lbl = tk.Label(
+            eval_header,
+            text="Python Console (Eval)",
+            anchor="w",
+            font=("Segoe UI", 9, "bold"),
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+        )
+        eval_lbl.pack(side=tk.LEFT)
+        self._panel_labels.append(eval_lbl)
+        self._make_flat_button(eval_header, "Clear", self.clear_eval_output, padx=8, pady=2).pack(side=tk.RIGHT)
+
+        repl_row = tk.Frame(eval_tab, bg=t["panel_bg"])
+        repl_row.pack(fill=tk.X, padx=8, pady=(0, 6))
+        self._panel_frames.append(repl_row)
+        repl_prefix = tk.Label(repl_row, text=">>>", font=("Consolas", 10, "bold"), bg=t["panel_bg"], fg=t["text_primary"])
+        repl_prefix.pack(side=tk.LEFT, padx=(0, 6))
+        self._panel_labels.append(repl_prefix)
+        self.repl_var = tk.StringVar()
+        self.repl_entry = self._make_flat_entry(repl_row, self.repl_var, font=("Consolas", 10))
+        self.repl_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=3)
+        self.repl_entry.bind("<Return>", lambda _e: self.run_repl_command())
+        self.repl_entry.bind("<Up>", self._on_repl_history_up)
+        self.repl_entry.bind("<Down>", self._on_repl_history_down)
+        self._make_flat_button(repl_row, "Eval", self.run_repl_command, padx=10, pady=3).pack(side=tk.LEFT, padx=(6, 0))
+
+        self.eval_output = scrolledtext.ScrolledText(
+            eval_tab,
+            font=("Consolas", 9),
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=t["border_hairline"],
+            state=tk.DISABLED,
+            wrap=tk.WORD,
+        )
+        self.eval_output.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
+        self._scrolled_texts.append(self.eval_output)
 
         self._sync_line_numbers()
 
@@ -853,14 +1502,64 @@ class PyLaghuIDE:
         self.root.bind("<Control-i>", lambda _e: self.inspect_symbol_at_cursor())
         self.root.bind("<Control-s>", lambda _e: self.save_current_file())
         self.root.bind("<Command-s>", lambda _e: self.save_current_file())
-        self.root.bind("<Control-f>", lambda _e: self.open_find_bar())
-        self.root.bind("<Command-f>", lambda _e: self.open_find_bar())
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
+    # --- Editor Context Menu Actions ---
+    def _on_editor_right_click(self, event: tk.Event) -> str:
+        self._close_autocomplete()
+        self.editor.focus_set()
+        has_sel = bool(self.editor.tag_ranges("sel"))
+        has_clipboard = False
+        try:
+            has_clipboard = bool(self.root.clipboard_get())
+        except tk.TclError:
+            has_clipboard = False
+
+        sel_state = tk.NORMAL if has_sel else tk.DISABLED
+        paste_state = tk.NORMAL if has_clipboard else tk.DISABLED
+        self.editor_menu.entryconfigure("Cut", state=sel_state)
+        self.editor_menu.entryconfigure("Copy", state=sel_state)
+        self.editor_menu.entryconfigure("Paste", state=paste_state)
+        try:
+            self.editor_menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            self.editor_menu.grab_release()
+        return "break"
+
+    def editor_select_all(self) -> None:
+        self.editor.tag_add("sel", "1.0", "end-1c")
+        self.editor.mark_set(tk.INSERT, "end-1c")
+        self.editor.see(tk.INSERT)
+
+    def editor_cut(self) -> None:
+        if not self.editor.tag_ranges("sel"):
+            return
+        self.editor.event_generate("<<Cut>>")
+        self._sync_line_numbers()
+        self._schedule_syntax_highlighting(delay_ms=20)
+
+    def editor_copy(self) -> None:
+        if not self.editor.tag_ranges("sel"):
+            return
+        self.editor.event_generate("<<Copy>>")
+
+    def editor_paste(self) -> None:
+        self._close_autocomplete()
+        self.editor.event_generate("<<Paste>>")
+        self._sync_line_numbers()
+        self._schedule_syntax_highlighting(delay_ms=20)
+
     # --- Line Numbers Gutter ---
+    def _on_editor_vsb(self, *args) -> None:
+        self.editor.yview(*args)
+        self._sync_line_numbers()
+
     def _on_editor_yscroll(self, first: str, last: str) -> None:
-        self.editor.vbar.set(first, last)
-        self.line_numbers.yview_moveto(first)
+        for child in self._editor_body.winfo_children():
+            if isinstance(child, ttk.Scrollbar) and str(child.cget("orient")) == tk.VERTICAL:
+                child.set(first, last)
+                break
+        self._sync_line_numbers()
 
     def _on_line_numbers_yscroll(self, first: str, last: str) -> None:
         self.editor.yview_moveto(first)
@@ -875,11 +1574,43 @@ class PyLaghuIDE:
         self.line_numbers.delete("1.0", tk.END)
         self.line_numbers.insert("1.0", "\n".join(str(i) for i in range(1, total_lines + 1)))
         self.line_numbers.configure(state=tk.DISABLED)
+
         first, _last = self.editor.yview()
         self.line_numbers.yview_moveto(first)
 
-    # --- 4-Space Indentation & Ctrl+/ Comment Toggle ---
+        top_idx = self.editor.index("@0,0")
+        top_line = top_idx.split(".")[0]
+        editor_dline = self.editor.dlineinfo(f"{top_line}.0")
+        gutter_dline = self.line_numbers.dlineinfo(f"{top_line}.0")
+        if editor_dline and gutter_dline and editor_dline[1] != gutter_dline[1]:
+            delta = gutter_dline[1] - editor_dline[1]
+            if abs(delta) < editor_dline[3]:
+                self.line_numbers.yview_scroll(1 if delta > 0 else -1, "pixels")
+
+    # --- 4-Space Indentation, Auto-Close & Ctrl+/ Comment Toggle ---
+    def _handle_backspace_key(self, _event=None) -> str | None:
+        if self.editor.tag_ranges("sel"):
+            return None
+        prev2 = self.editor.get(f"{tk.INSERT}-2c", tk.INSERT)
+        next3 = self.editor.get(tk.INSERT, f"{tk.INSERT}+3c")
+        if prev2 in ("''", '""') and next3 == (prev2[0] * 3):
+            self.editor.delete(f"{tk.INSERT}-2c", f"{tk.INSERT}+3c")
+            self._on_cursor_moved()
+            self._schedule_syntax_highlighting(delay_ms=20)
+            return "break"
+
+        prev_char = self.editor.get(f"{tk.INSERT}-1c", tk.INSERT)
+        next_char = self.editor.get(tk.INSERT, f"{tk.INSERT}+1c")
+        if prev_char in AUTO_CLOSE_PAIRS and AUTO_CLOSE_PAIRS[prev_char] == next_char:
+            self.editor.delete(f"{tk.INSERT}-1c", f"{tk.INSERT}+1c")
+            self._on_cursor_moved()
+            self._schedule_syntax_highlighting(delay_ms=20)
+            return "break"
+        return None
+
     def _handle_tab_key(self, _event=None) -> str:
+        if self._ac_popup is not None and self._ac_popup.winfo_exists() and self._ac_listbox is not None:
+            return self._accept_autocomplete()
         self._close_autocomplete()
         sel_ranges = self.editor.tag_ranges("sel")
         if sel_ranges:
@@ -930,14 +1661,21 @@ class PyLaghuIDE:
         line_no = int(cur_idx.split(".")[0])
         col_no = int(cur_idx.split(".")[1])
         before_cursor = self.editor.get(f"{line_no}.0", f"{line_no}.{col_no}")
+        next_char = self.editor.get(tk.INSERT, f"{tk.INSERT}+1c")
 
         leading_ws_match = re.match(r"^([ \t]*)", before_cursor)
         indent = leading_ws_match.group(1) if leading_ws_match else ""
         stripped_before = before_cursor.rstrip()
-        if stripped_before.endswith(":"):
-            indent += "    "
+        if stripped_before.endswith((":", "(", "[", "{")):
+            inner_indent = indent + "    "
+            if next_char in {")", "]", "}"}:
+                self.editor.insert(tk.INSERT, f"\n{inner_indent}\n{indent}")
+                self.editor.mark_set(tk.INSERT, f"{line_no + 1}.{len(inner_indent)}")
+            else:
+                self.editor.insert(tk.INSERT, "\n" + inner_indent)
+        else:
+            self.editor.insert(tk.INSERT, "\n" + indent)
 
-        self.editor.insert(tk.INSERT, "\n" + indent)
         self.editor.see(tk.INSERT)
         self._on_cursor_moved()
         self._sync_line_numbers()
@@ -979,25 +1717,47 @@ class PyLaghuIDE:
         self._schedule_syntax_highlighting(delay_ms=20)
         return "break"
 
-    # --- Ctrl+F In-Editor Search ---
+    # --- In-Editor Find & Replace Bar (no 'f'/'F' key interception) ---
     def _build_find_bar(self, parent: tk.Frame) -> None:
-        bar = tk.Frame(parent, relief=tk.GROOVE, bd=1)
-        tk.Label(bar, text="Find:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=(6, 4))
+        t = self.theme
+        bar = tk.Frame(parent, bg=t["subtle_bg"], relief=tk.FLAT, bd=0, highlightthickness=0)
 
-        entry = tk.Entry(bar, textvariable=self._find_var, font=("Consolas", 10), width=28)
-        entry.pack(side=tk.LEFT, padx=(0, 4), pady=3)
+        row1 = tk.Frame(bar, bg=t["subtle_bg"])
+        row1.pack(fill=tk.X, padx=6, pady=(4, 2))
+        lbl = tk.Label(row1, text="Find:", font=("Segoe UI", 9, "bold"), bg=t["subtle_bg"], fg=t["text_primary"])
+        lbl.pack(side=tk.LEFT, padx=(2, 4))
+
+        entry = self._make_flat_entry(row1, self._find_var, font=("Consolas", 10))
+        entry.configure(width=28)
+        entry.pack(side=tk.LEFT, padx=(0, 4), ipady=2)
         entry.bind("<Return>", lambda _e: self.find_next_match())
+        entry.bind("<Shift-Return>", lambda _e: self.find_prev_match())
         entry.bind("<Escape>", lambda _e: self.close_find_bar())
         self._find_var.trace_add("write", lambda *_args: self._update_find_matches(select_first=True))
 
-        tk.Button(bar, text="Prev", command=self.find_prev_match).pack(side=tk.LEFT, padx=2)
-        tk.Button(bar, text="Next", command=self.find_next_match).pack(side=tk.LEFT, padx=2)
-        self._find_count_label = tk.Label(bar, text="0 matches", font=("Consolas", 9))
+        self._make_flat_button(row1, "Prev", self.find_prev_match, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
+        self._make_flat_button(row1, "Next", self.find_next_match, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
+        self._find_count_label = tk.Label(row1, text="0 matches", font=("Consolas", 9), bg=t["subtle_bg"], fg=t["text_muted"])
         self._find_count_label.pack(side=tk.LEFT, padx=6)
-        tk.Button(bar, text="x", command=self.close_find_bar).pack(side=tk.RIGHT, padx=4)
+        self._make_flat_button(row1, "x", self.close_find_bar, padx=6, pady=2).pack(side=tk.RIGHT, padx=2)
+
+        row2 = tk.Frame(bar, bg=t["subtle_bg"])
+        row2.pack(fill=tk.X, padx=6, pady=(0, 4))
+        rep_lbl = tk.Label(row2, text="Replace:", font=("Segoe UI", 9, "bold"), bg=t["subtle_bg"], fg=t["text_primary"])
+        rep_lbl.pack(side=tk.LEFT, padx=(2, 4))
+
+        rep_entry = self._make_flat_entry(row2, self._replace_var, font=("Consolas", 10))
+        rep_entry.configure(width=28)
+        rep_entry.pack(side=tk.LEFT, padx=(0, 4), ipady=2)
+        rep_entry.bind("<Return>", lambda _e: self.replace_current_match())
+        rep_entry.bind("<Escape>", lambda _e: self.close_find_bar())
+
+        self._make_flat_button(row2, "Replace", self.replace_current_match, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
+        self._make_flat_button(row2, "Replace All", self.replace_all_matches, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
 
         self._find_bar = bar
         self._find_entry = entry
+        self._replace_entry = rep_entry
 
     def open_find_bar(self) -> None:
         if self._find_bar is None:
@@ -1008,11 +1768,16 @@ class PyLaghuIDE:
             if selected_text and "\n" not in selected_text:
                 self._find_var.set(selected_text)
         if not self._find_bar.winfo_manager():
-            # self._find_bar.pack(fill=tk.X, before=self.tab_bar.master.winfo_children()[1])
             self._find_bar.pack(fill=tk.X, before=self._editor_body)
         self._find_entry.focus_set()
         self._find_entry.select_range(0, tk.END)
         self._update_find_matches(select_first=True)
+
+    def open_replace_bar(self) -> None:
+        self.open_find_bar()
+        if hasattr(self, "_replace_entry") and self._replace_entry.winfo_exists():
+            self._replace_entry.focus_set()
+            self._replace_entry.select_range(0, tk.END)
 
     def close_find_bar(self) -> None:
         self.editor.tag_remove("find_match", "1.0", tk.END)
@@ -1057,32 +1822,19 @@ class PyLaghuIDE:
         else:
             self._find_count_label.config(text=f"{total} matches")
 
-    # def _focus_find_match(self, idx: int) -> None:
-    #     if not self._find_matches:
-    #         return
-    #     idx %= len(self._find_matches)
-    #     self._find_idx = idx
-    #     start, end = self._find_matches[idx]
-    #     self.editor.tag_remove("sel", "1.0", tk.END)
-    #     self.editor.tag_add("sel", start, end)
-    #     self.editor.mark_set(tk.INSERT, end)
-    #     self.editor.see(start)
-    #     self._find_count_label.config(text=f"{idx + 1} of {len(self._find_matches)}")
-    #     self._on_cursor_moved()
-    
     def _focus_find_match(self, idx: int) -> None:
         if not self._find_matches:
             return
         idx %= len(self._find_matches)
         self._find_idx = idx
         start, end = self._find_matches[idx]
-    
+
         self.editor.tag_remove("current_find_match", "1.0", tk.END)
         self.editor.tag_add("current_find_match", start, end)
         self.editor.tag_raise("find_match")
         self.editor.tag_raise("current_find_match")
         self.editor.tag_raise("sel")
-    
+
         self.editor.mark_set(tk.INSERT, end)
         self.editor.see(start)
         self._find_count_label.config(text=f"{idx + 1} of {len(self._find_matches)}")
@@ -1099,6 +1851,54 @@ class PyLaghuIDE:
             self._update_find_matches(select_first=True)
             return
         self._focus_find_match(self._find_idx - 1)
+
+    def replace_current_match(self) -> None:
+        query = self._find_var.get()
+        if not query:
+            return
+        if not self._find_matches:
+            self._update_find_matches(select_first=True)
+            if not self._find_matches:
+                return
+
+        idx = self._find_idx if 0 <= self._find_idx < len(self._find_matches) else 0
+        start, end = self._find_matches[idx]
+        replacement = self._replace_var.get()
+
+        self.editor.delete(start, end)
+        self.editor.insert(start, replacement)
+        self.editor.mark_set(tk.INSERT, f"{start}+{len(replacement)}c")
+        self._sync_current_buffer()
+        self._sync_line_numbers()
+        self._schedule_syntax_highlighting(delay_ms=20)
+        self._update_find_matches(select_first=False)
+        if self._find_matches:
+            self._focus_find_match(min(idx, len(self._find_matches) - 1))
+
+    def replace_all_matches(self) -> None:
+        query = self._find_var.get()
+        if not query:
+            return
+        replacement = self._replace_var.get()
+        source = self.editor.get("1.0", "end-1c")
+        pattern = re.compile(re.escape(query), re.IGNORECASE)
+        new_source, count = pattern.subn(replacement, source)
+        if count == 0:
+            self._find_count_label.config(text="0 matches")
+            return
+
+        cur = self.editor.index(tk.INSERT)
+        self.editor.delete("1.0", tk.END)
+        self.editor.insert("1.0", new_source)
+        try:
+            self.editor.mark_set(tk.INSERT, cur)
+        except tk.TclError:
+            pass
+        self._sync_current_buffer()
+        self._sync_line_numbers()
+        self._schedule_syntax_highlighting(delay_ms=20)
+        self._update_find_matches(select_first=False)
+        self._find_count_label.config(text=f"Replaced {count}")
 
     # --- Files Tab Right-Click Menu: New File, New Folder, Rename, Move & Delete ---
     def _resolve_dir_from_item(self, item_id: str) -> Path | None:
@@ -1256,9 +2056,11 @@ class PyLaghuIDE:
             if f != target_resolved.parent and f != target_resolved and not f.is_relative_to(target_resolved)
         ]
 
+        t = self.theme
         dlg = tk.Toplevel(self.root)
         dlg.title(f"Move '{target_resolved.name}'")
         dlg.geometry("420x320")
+        dlg.configure(bg=t["surface_bg"])
         dlg.transient(self.root)
         dlg.grab_set()
 
@@ -1267,9 +2069,20 @@ class PyLaghuIDE:
             text=f"Select destination folder for '{target_resolved.relative_to(repo_resolved)}':",
             anchor="w",
             wraplength=390,
+            bg=t["surface_bg"],
+            fg=t["text_primary"],
         ).pack(fill=tk.X, padx=10, pady=(10, 6))
 
-        lb = tk.Listbox(dlg, font=("Consolas", 9))
+        lb = tk.Listbox(
+            dlg,
+            font=("Consolas", 9),
+            bg=t["panel_bg"],
+            fg=t["text_primary"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=t["border_hairline"],
+        )
         lb.pack(fill=tk.BOTH, expand=True, padx=10)
 
         for folder in candidate_folders:
@@ -1287,10 +2100,10 @@ class PyLaghuIDE:
                 chosen_dest[0] = candidate_folders[sel[0]]
             dlg.destroy()
 
-        btn_row = tk.Frame(dlg)
+        btn_row = tk.Frame(dlg, bg=t["surface_bg"])
         btn_row.pack(fill=tk.X, padx=10, pady=10)
-        tk.Button(btn_row, text="Cancel", command=dlg.destroy).pack(side=tk.RIGHT, padx=4)
-        tk.Button(btn_row, text="Move", command=confirm_move).pack(side=tk.RIGHT, padx=4)
+        self._make_flat_button(btn_row, "Cancel", dlg.destroy).pack(side=tk.RIGHT, padx=4)
+        self._make_flat_button(btn_row, "Move", confirm_move, role="primary").pack(side=tk.RIGHT, padx=4)
 
         self.root.wait_window(dlg)
         dest_folder = chosen_dest[0]
@@ -1601,17 +2414,17 @@ class PyLaghuIDE:
 
     # --- Automatic Syntax Highlighting + Red Underline for Syntax / Missing Variables ---
     def _configure_syntax_tags(self) -> None:
-        self.editor.tag_configure("syn_keyword", foreground=SYNTAX_COLORS["keyword"], font=("Consolas", 11, "bold"))
-        self.editor.tag_configure("syn_class", foreground=SYNTAX_COLORS["class_name"], font=("Consolas", 11, "bold"))
-        self.editor.tag_configure("syn_func", foreground=SYNTAX_COLORS["func_name"], font=("Consolas", 11, "bold"))
-        self.editor.tag_configure("syn_lib", foreground=SYNTAX_COLORS["imported_lib"])
-        self.editor.tag_configure("syn_string", foreground=SYNTAX_COLORS["string"])
-        self.editor.tag_configure("syn_comment", foreground=SYNTAX_COLORS["comment"], font=("Consolas", 11, "italic"))
-        self.editor.tag_configure("syn_var", foreground=SYNTAX_COLORS["variable"])
-        self.editor.tag_configure("syn_error", foreground=SYNTAX_COLORS["error"], underline=True)
+        syn = self.theme["syntax"]
+        self.editor.tag_configure("syn_keyword", foreground=syn["keyword"], font=("Consolas", 11, "bold"))
+        self.editor.tag_configure("syn_class", foreground=syn["class_name"], font=("Consolas", 11, "bold"))
+        self.editor.tag_configure("syn_func", foreground=syn["func_name"], font=("Consolas", 11, "bold"))
+        self.editor.tag_configure("syn_lib", foreground=syn["imported_lib"])
+        self.editor.tag_configure("syn_string", foreground=syn["string"])
+        self.editor.tag_configure("syn_comment", foreground=syn["comment"], font=("Consolas", 11, "italic"))
+        self.editor.tag_configure("syn_var", foreground=syn["variable"])
+        self.editor.tag_configure("syn_error", foreground=syn["error"], underline=True)
 
     def _find_undefined_and_syntax_spans(self, source: str, lines: list[str]) -> list[tuple[int, int, int]]:
-        """Returns list of (line_idx_1based, start_col, end_col) for syntax/undefined-variable errors."""
         spans: list[tuple[int, int, int]] = []
         try:
             tree = ast.parse(source)
@@ -1820,7 +2633,6 @@ class PyLaghuIDE:
 
                 i += 1
 
-        # Highlight syntax errors and missing/undefined variables with red underline
         if self.current_path is None or self.current_path.suffix == ".py":
             for err_ln, s_col, e_col in self._find_undefined_and_syntax_spans(source, lines):
                 self.editor.tag_add("syn_error", f"{err_ln}.{s_col}", f"{err_ln}.{e_col}")
@@ -1953,6 +2765,7 @@ class PyLaghuIDE:
             self._close_autocomplete()
             return
 
+        t = self.theme
         self._ac_items = items
         bbox = self.editor.bbox(f"{dot_index}+1c")
         if not bbox:
@@ -1968,13 +2781,23 @@ class PyLaghuIDE:
             popup = tk.Toplevel(self.root)
             popup.wm_overrideredirect(True)
             popup.attributes("-topmost", True)
+            popup.configure(bg=t["border_hairline"])
 
             lb = tk.Listbox(
                 popup,
                 font=("Consolas", 10),
+                bg=t["panel_bg"],
+                fg=t["text_primary"],
+                selectbackground=t["selection_bg"],
+                selectforeground=t["selection_fg"],
+                relief=tk.FLAT,
+                bd=0,
+                highlightthickness=1,
+                highlightbackground=t["border_hairline"],
                 height=min(10, len(items)),
-                width=36,
+                width=32,
                 exportselection=False,
+                takefocus=0,
             )
             lb.pack(fill=tk.BOTH, expand=True)
             lb.bind("<Double-1>", lambda _e: self._accept_autocomplete())
@@ -1989,8 +2812,8 @@ class PyLaghuIDE:
 
         self._ac_listbox.delete(0, tk.END)
         for item in items:
-            tag_label = f"{item['name']}{item.get('suffix', '')}   [{item.get('kind', 'attr')}]"
-            self._ac_listbox.insert(tk.END, tag_label)
+            label = f"{item['name']}{item.get('suffix', '')}"
+            self._ac_listbox.insert(tk.END, label)
         self._ac_listbox.selection_clear(0, tk.END)
         self._ac_listbox.selection_set(0)
         self._ac_listbox.activate(0)
@@ -1998,26 +2821,36 @@ class PyLaghuIDE:
         self._ac_popup.geometry(f"+{x_abs}+{y_abs}")
 
     def _accept_autocomplete(self) -> str:
-        if self._ac_listbox is None or not self._ac_items:
+        if (
+            self._ac_listbox is None
+            or not self._ac_items
+            or not self._ac_dot_index
+        ):
             self._close_autocomplete()
             return "break"
 
         sel = self._ac_listbox.curselection()
         idx = sel[0] if sel else 0
-        if idx >= len(self._ac_items):
+        if idx < 0 or idx >= len(self._ac_items):
+            idx = 0
+
+        chosen_name = str(self._ac_items[idx].get("name", ""))
+        if not chosen_name:
             self._close_autocomplete()
             return "break"
 
-        chosen_name = self._ac_items[idx]["name"]
-        insert_start = f"{self._ac_dot_index}+1c"
+        insert_start = self.editor.index(f"{self._ac_dot_index}+1c")
         cursor_now = self.editor.index(tk.INSERT)
-        self.editor.delete(insert_start, cursor_now)
+        if self.editor.compare(cursor_now, ">=", insert_start):
+            self.editor.delete(insert_start, cursor_now)
         self.editor.insert(insert_start, chosen_name)
+        self.editor.mark_set(tk.INSERT, f"{insert_start}+{len(chosen_name)}c")
+        self.editor.see(tk.INSERT)
         self._close_autocomplete()
         self._on_cursor_moved()
         self._schedule_syntax_highlighting(delay_ms=10)
         return "break"
-
+    
     def _on_editor_key_press(self, event: tk.Event) -> str | None:
         if self._ac_popup is not None and self._ac_popup.winfo_exists() and self._ac_listbox is not None:
             if event.keysym == "Escape":
@@ -2028,6 +2861,7 @@ class PyLaghuIDE:
                 nxt = ((cur[0] + 1) if cur else 0) % len(self._ac_items)
                 self._ac_listbox.selection_clear(0, tk.END)
                 self._ac_listbox.selection_set(nxt)
+                self._ac_listbox.activate(nxt)
                 self._ac_listbox.see(nxt)
                 return "break"
             if event.keysym == "Up":
@@ -2035,10 +2869,70 @@ class PyLaghuIDE:
                 prv = ((cur[0] - 1) if cur else 0) % len(self._ac_items)
                 self._ac_listbox.selection_clear(0, tk.END)
                 self._ac_listbox.selection_set(prv)
+                self._ac_listbox.activate(prv)
                 self._ac_listbox.see(prv)
                 return "break"
             if event.keysym in {"Return", "KP_Enter", "Tab"}:
                 return self._accept_autocomplete()
+
+        # Ignore Control (0x4), Command/Meta (0x100000)
+        if event.state & 0x4 or event.state & 0x100000:
+            return None
+
+        keysym_to_char = {
+            "parenleft": "(",
+            "bracketleft": "[",
+            "braceleft": "{",
+            "quotedbl": '"',
+            "apostrophe": "'",
+            "parenright": ")",
+            "bracketright": "]",
+            "braceright": "}",
+        }
+        ch = keysym_to_char.get(event.keysym) or event.char
+        if ch not in AUTO_CLOSE_PAIRS and ch not in AUTO_CLOSE_CLOSERS:
+            return None
+
+        prev_char = self.editor.get(f"{tk.INSERT}-1c", tk.INSERT)
+        next_char = self.editor.get(tk.INSERT, f"{tk.INSERT}+1c")
+        next3 = self.editor.get(tk.INSERT, f"{tk.INSERT}+3c")
+
+        # Triple quote completion: typing the 3rd quote inside a paired '' or ""
+        if ch in {"'", '"'} and prev_char == ch and next_char == ch:
+            if next3 == ch * 3:
+                self.editor.mark_set(tk.INSERT, f"{tk.INSERT}+3c")
+            else:
+                self.editor.insert(tk.INSERT, ch * 3)
+                self.editor.mark_set(tk.INSERT, f"{tk.INSERT}-2c")
+            self._on_cursor_moved()
+            self._schedule_syntax_highlighting(delay_ms=20)
+            return "break"
+
+        # Skip over matching closing bracket/quote
+        if ch in AUTO_CLOSE_CLOSERS and next_char == ch:
+            self.editor.mark_set(tk.INSERT, f"{tk.INSERT}+1c")
+            self._on_cursor_moved()
+            return "break"
+
+        if ch in AUTO_CLOSE_PAIRS:
+            # Avoid auto-closing apostrophe in contractions like don't
+            if ch == "'" and prev_char.isalnum():
+                return None
+            closer = AUTO_CLOSE_PAIRS[ch]
+            sel_ranges = self.editor.tag_ranges("sel")
+            if sel_ranges:
+                start, end = sel_ranges[0], sel_ranges[1]
+                selected = self.editor.get(start, end)
+                self.editor.delete(start, end)
+                self.editor.insert(start, f"{ch}{selected}{closer}")
+                self.editor.mark_set(tk.INSERT, f"{start}+{1 + len(selected)}c")
+            else:
+                self.editor.insert(tk.INSERT, f"{ch}{closer}")
+                self.editor.mark_set(tk.INSERT, f"{tk.INSERT}-1c")
+            self._on_cursor_moved()
+            self._schedule_syntax_highlighting(delay_ms=20)
+            return "break"
+
         return None
 
     def _on_editor_key_release(self, event: tk.Event) -> None:
@@ -2048,7 +2942,10 @@ class PyLaghuIDE:
         if event.char == ".":
             self._show_autocomplete_for_dot()
         elif self._ac_popup is not None and self._ac_popup.winfo_exists():
-            if event.keysym in {"Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R"}:
+            if event.keysym in {
+                "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R",
+                "Up", "Down", "Return", "KP_Enter", "Tab", "Escape",
+            }:
                 return
             if event.keysym in {"space", "parenleft", "parenright", "bracketleft", "bracketright", "comma", "colon", "equal"}:
                 self._close_autocomplete()
@@ -2207,6 +3104,7 @@ class PyLaghuIDE:
                     cwd=str(self.repo_root),
                     capture_output=True,
                     text=True,
+                    **_hidden_subprocess_kwargs(),
                 )
             except OSError as exc:
                 err = str(exc)
@@ -2230,36 +3128,64 @@ class PyLaghuIDE:
             self.write_output(f"Failed to create virtual environment:\n{detail}")
 
     def clear_output(self) -> None:
-        self.output.config(state=tk.NORMAL)
-        self.output.delete("1.0", tk.END)
-        self.output.config(state=tk.DISABLED)
+        self.clear_eval_output()
+
+    def clear_git_output(self) -> None:
+        self.git_output.config(state=tk.NORMAL)
+        self.git_output.delete("1.0", tk.END)
+        self.git_output.config(state=tk.DISABLED)
+
+    def append_git_output(self, text: str) -> None:
+        self.git_output.config(state=tk.NORMAL)
+        self.git_output.insert(tk.END, text + "\n")
+        self.git_output.see(tk.END)
+        self.git_output.config(state=tk.DISABLED)
+
+    def clear_eval_output(self) -> None:
+        self.eval_output.config(state=tk.NORMAL)
+        self.eval_output.delete("1.0", tk.END)
+        self.eval_output.config(state=tk.DISABLED)
+
+    def append_eval_output(self, text: str) -> None:
+        self.eval_output.config(state=tk.NORMAL)
+        self.eval_output.insert(tk.END, text + "\n")
+        self.eval_output.see(tk.END)
+        self.eval_output.config(state=tk.DISABLED)
 
     def write_output(self, text: str) -> None:
-        self.output.config(state=tk.NORMAL)
-        self.output.delete("1.0", tk.END)
-        self.output.insert(tk.END, text)
-        self.output.config(state=tk.DISABLED)
+        self.eval_output.config(state=tk.NORMAL)
+        self.eval_output.delete("1.0", tk.END)
+        self.eval_output.insert(tk.END, text)
+        self.eval_output.config(state=tk.DISABLED)
 
     def append_output(self, text: str) -> None:
-        self.output.config(state=tk.NORMAL)
-        self.output.insert(tk.END, text + "\n")
-        self.output.see(tk.END)
-        self.output.config(state=tk.DISABLED)
+        self.append_eval_output(text)
 
     def _render_tabs(self) -> None:
+        t = self.theme
         for child in self.tab_bar.winfo_children():
             child.destroy()
 
         for path, state in self.open_tabs.items():
-            tab_frame = tk.Frame(self.tab_bar)
-            tab_frame.pack(side=tk.LEFT, padx=2, pady=2)
+            tab_frame = tk.Frame(self.tab_bar, bg=t["subtle_bg"])
+            tab_frame.pack(side=tk.LEFT, padx=(0, 2), pady=2)
 
             is_active = path == self.current_path
             star = " *" if state["dirty"] else ""
             btn = tk.Button(
                 tab_frame,
                 text=f"{path.name}{star}",
-                relief=tk.SUNKEN if is_active else tk.RAISED,
+                bg=t["panel_bg"] if is_active else t["subtle_bg"],
+                fg=t["text_primary"] if is_active else t["text_muted"],
+                activebackground=t["panel_bg"],
+                activeforeground=t["text_primary"],
+                relief=tk.FLAT,
+                bd=0,
+                highlightthickness=0,
+                padx=10,
+                pady=4,
+                font=("Segoe UI", 9, "bold" if is_active else "normal"),
+                cursor="hand2",
                 command=lambda p=path: self.switch_to_file(p),
             )
             btn.pack(side=tk.LEFT)
@@ -2267,6 +3193,17 @@ class PyLaghuIDE:
             close_btn = tk.Button(
                 tab_frame,
                 text="x",
+                bg=t["panel_bg"] if is_active else t["subtle_bg"],
+                fg=t["text_muted"],
+                activebackground=t["accent_active"],
+                activeforeground=t["text_primary"],
+                relief=tk.FLAT,
+                bd=0,
+                highlightthickness=0,
+                padx=6,
+                pady=4,
+                font=("Segoe UI", 9),
+                cursor="hand2",
                 command=lambda p=path: self.close_tab(p),
             )
             close_btn.pack(side=tk.LEFT)
@@ -2382,7 +3319,7 @@ class PyLaghuIDE:
         selected = filedialog.askdirectory(title="Select Project Folder")
         if selected:
             self.load_repo(Path(selected))
-    
+
     def create_project_dialog(self) -> None:
         base_dir_str = filedialog.askdirectory(
             title="Select Parent Folder for New Project",
@@ -2598,6 +3535,7 @@ class PyLaghuIDE:
             messagebox.showerror("Table Viewer Error", err)
             return
 
+        t = self.theme
         table = res["table"]
         columns = table["columns"]
         rows = table["rows"]
@@ -2605,15 +3543,22 @@ class PyLaghuIDE:
         win = tk.Toplevel(self.root)
         win.title(f"{expr} — {table['title']}")
         win.geometry("880x500")
+        win.configure(bg=t["surface_bg"])
 
-        top = tk.Frame(win)
+        top = tk.Frame(win, bg=t["surface_bg"])
         top.pack(fill=tk.X, padx=8, pady=6)
-        tk.Label(top, text=f"Expression: {expr}   |   {table['title']} (showing up to 500 rows)", anchor="w").pack(
-            side=tk.LEFT
+        tk.Label(
+            top,
+            text=f"Expression: {expr}   |   {table['title']} (showing up to 500 rows)",
+            anchor="w",
+            bg=t["surface_bg"],
+            fg=t["text_primary"],
+        ).pack(side=tk.LEFT)
+        self._make_flat_button(top, "Refresh", lambda: [win.destroy(), self.open_table_viewer(expr)]).pack(
+            side=tk.RIGHT
         )
-        tk.Button(top, text="Refresh", command=lambda: [win.destroy(), self.open_table_viewer(expr)]).pack(side=tk.RIGHT)
 
-        container = tk.Frame(win)
+        container = tk.Frame(win, bg=t["panel_bg"])
         container.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
 
         tv = ttk.Treeview(container, columns=columns, show="headings")
@@ -2679,7 +3624,7 @@ class PyLaghuIDE:
         self.help_text.config(state=tk.DISABLED)
         self.right_notebook.select(self.help_tab)
 
-    # --- Interactive Console (REPL) ---
+    # --- Python Console (Eval) Tab (REPL) ---
     def _on_repl_history_up(self, _event=None) -> str:
         if not self._console_history:
             return "break"
@@ -2720,7 +3665,8 @@ class PyLaghuIDE:
             mode = "exec"
 
         res = self._eval_in_session(raw, mode=mode)
-        self.append_output(self._format_session_result(f">>> {raw}", res))
+        formatted = self._format_session_result(f">>> {raw}", res)
+        self.append_eval_output(formatted)
 
     # --- Git Console ---
     def _parse_git_args(self, raw_cmd: str) -> list[str]:
@@ -2767,7 +3713,7 @@ class PyLaghuIDE:
         try:
             args = self._parse_git_args(raw_cmd)
         except ValueError as exc:
-            self.write_output(f"Invalid Git command syntax:\n{exc}")
+            self.append_git_output(f"Invalid Git command syntax:\n{exc}")
             return
 
         if not args:
@@ -2776,12 +3722,13 @@ class PyLaghuIDE:
         if not self._git_history or self._git_history[-1] != raw_cmd:
             self._git_history.append(raw_cmd)
         self._git_history_idx = -1
+        self.git_cmd_var.set("")
 
         reload_on_ok = args[0] in {"pull", "checkout", "switch", "merge", "rebase", "stash", "reset", "cherry-pick"}
         repo_path = self.repo_root
         self._git_busy = True
         self.git_run_btn.config(state=tk.DISABLED)
-        self.append_output(f"$ git {' '.join(args)} ...")
+        self.append_git_output(f"$ git {' '.join(args)} ...")
 
         def worker() -> None:
             try:
@@ -2791,6 +3738,7 @@ class PyLaghuIDE:
                     capture_output=True,
                     text=True,
                     timeout=60,
+                    **_hidden_subprocess_kwargs(),
                 )
                 parts = [f"$ git {' '.join(args)}"]
                 if proc.stdout:
@@ -2817,7 +3765,7 @@ class PyLaghuIDE:
     def _finish_git_console(self, output_text: str, ok: bool, reload_tabs_on_success: bool) -> None:
         self._git_busy = False
         self.git_run_btn.config(state=tk.NORMAL)
-        self.append_output(output_text)
+        self.append_git_output(output_text)
         if self.repo_root:
             self._refresh_repo_tree(force_snapshot=True)
         if ok and reload_tabs_on_success:
@@ -2839,7 +3787,7 @@ class PyLaghuIDE:
                     self._sync_line_numbers()
                     self._apply_syntax_highlighting()
 
-    # --- Execution Engine (Cells, Step Line, Selection, Function, Full File) ---
+    # --- Execution Engine (Cells, Step Line, Selection, Full File) ---
     def _build_run_env(self) -> dict[str, str]:
         env = os.environ.copy()
         if self.repo_root:
@@ -2888,11 +3836,6 @@ class PyLaghuIDE:
             or self._session_repo != self.repo_root
         ):
             self._stop_session()
-            creationflags = (
-                subprocess.CREATE_NO_WINDOW
-                if os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW")
-                else 0
-            )
             self._session_proc = subprocess.Popen(
                 [str(self.selected_python), "-u", "-c", SESSION_RUNNER_CODE],
                 cwd=str(self.repo_root),
@@ -2902,7 +3845,7 @@ class PyLaghuIDE:
                 stderr=subprocess.PIPE,
                 text=True,
                 bufsize=1,
-                creationflags=creationflags,
+                **_hidden_subprocess_kwargs(),
             )
             self._session_python = self.selected_python
             self._session_repo = self.repo_root
@@ -3047,72 +3990,6 @@ class PyLaghuIDE:
         res = self._eval_in_session(dedented, mode="exec")
         self.append_output(self._format_session_result(header, res))
 
-    def run_current_function(self) -> None:
-        if not self.repo_root or not self.current_path:
-            messagebox.showwarning("No File Open", "Open a project folder and select a file first.")
-            return
-
-        self._sync_current_buffer()
-        source = self.editor.get("1.0", "end-1c")
-        cursor_line = self._get_cursor_line()
-
-        try:
-            tree = ast.parse(source)
-        except SyntaxError as exc:
-            self.append_output(f"[Function error] SyntaxError in file: {exc}")
-            return
-
-        target_fn: ast.FunctionDef | ast.AsyncFunctionDef | None = None
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                end_lineno = getattr(node, "end_lineno", node.lineno)
-                if node.lineno <= cursor_line <= end_lineno:
-                    if target_fn is None or node.lineno >= target_fn.lineno:
-                        target_fn = node
-
-        if target_fn is None:
-            messagebox.showinfo("No Function Found", f"No function definition found at line {cursor_line}.")
-            return
-
-        lines = source.splitlines()
-        end_lineno = getattr(target_fn, "end_lineno", target_fn.lineno)
-        fn_block = "\n".join(lines[target_fn.lineno - 1 : end_lineno])
-        fn_code = textwrap.dedent(fn_block)
-
-        def_res = self._eval_in_session(fn_code, mode="exec")
-        header = f"[Function {target_fn.name} (lines {target_fn.lineno}-{end_lineno})]"
-        if not def_res.get("ok"):
-            self.append_output(self._format_session_result(header, def_res))
-            return
-
-        args = target_fn.args
-        has_required_positional = len(args.posonlyargs) + len(args.args) - len(args.defaults) > 0
-        has_required_kwonly = any(d is None for d in args.kw_defaults)
-
-        if not has_required_positional and not has_required_kwonly:
-            call_expr = (
-                f"await {target_fn.name}()"
-                if isinstance(target_fn, ast.AsyncFunctionDef)
-                else f"{target_fn.name}()"
-            )
-            if isinstance(target_fn, ast.AsyncFunctionDef):
-                call_code = (
-                    f"import asyncio\n_val = asyncio.run({call_expr})\nif _val is not None:\n    print(repr(_val))"
-                )
-            else:
-                call_code = f"_val = {call_expr}\nif _val is not None:\n    print(repr(_val))"
-            call_res = self._eval_in_session(call_code, mode="exec")
-            combined = {
-                "stdout": (def_res.get("stdout", "") + call_res.get("stdout", "")),
-                "stderr": (def_res.get("stderr", "") + call_res.get("stderr", "")),
-                "error": call_res.get("error"),
-            }
-            self.append_output(self._format_session_result(f"{header} -> called {target_fn.name}()", combined))
-        else:
-            self.append_output(
-                f"{header} -> defined in session (has parameters; call `{target_fn.name}(...)` in Console)"
-            )
-
     def stop_running_file(self) -> None:
         proc = self._run_file_proc
         if proc and proc.poll() is None:
@@ -3149,7 +4026,6 @@ class PyLaghuIDE:
         env = self._build_run_env()
         source_text = self.editor.get("1.0", "end-1c")
 
-        # If script invokes streamlit, run via `streamlit run` so Streamlit server starts cleanly
         uses_streamlit = bool(re.search(r"\bimport\s+streamlit\b|\bfrom\s+streamlit\b", source_text))
         cmd = (
             [str(self.selected_python), "-m", "streamlit", "run", str(script_path)]
@@ -3171,6 +4047,7 @@ class PyLaghuIDE:
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     text=True,
+                    **_hidden_subprocess_kwargs(),
                 )
                 self._run_file_proc = proc
 
