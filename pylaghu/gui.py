@@ -2424,6 +2424,63 @@ class PyLaghuIDE:
         self.editor.tag_configure("syn_var", foreground=syn["variable"])
         self.editor.tag_configure("syn_error", foreground=syn["error"], underline=True)
 
+    # def _find_undefined_and_syntax_spans(self, source: str, lines: list[str]) -> list[tuple[int, int, int]]:
+    #     spans: list[tuple[int, int, int]] = []
+    #     try:
+    #         tree = ast.parse(source)
+    #     except SyntaxError as exc:
+    #         err_line = exc.lineno if exc.lineno and 1 <= exc.lineno <= len(lines) else 1
+    #         line_txt = lines[err_line - 1] if lines else ""
+    #         col = max(0, (exc.offset or 1) - 1)
+    #         end_col = max(col + 1, min(len(line_txt), col + (exc.end_offset - exc.offset if exc.end_offset and exc.offset else 1)))
+    #         if not line_txt:
+    #             spans.append((err_line, 0, 1))
+    #         else:
+    #             spans.append((err_line, min(col, len(line_txt)), min(max(col + 1, end_col), len(line_txt))))
+    #         return spans
+
+    #     known_names: set[str] = set(BUILTIN_NAMES) | set(PYTHON_KEYWORDS)
+    #     for node in ast.walk(tree):
+    #         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+    #             known_names.add(node.name)
+    #             for arg in (
+    #                 node.args.posonlyargs
+    #                 + node.args.args
+    #                 + node.args.kwonlyargs
+    #                 + ([node.args.vararg] if node.args.vararg else [])
+    #                 + ([node.args.kwarg] if node.args.kwarg else [])
+    #             ):
+    #                 known_names.add(arg.arg)
+    #         elif isinstance(node, ast.Import):
+    #             for alias in node.names:
+    #                 known_names.add(alias.asname or alias.name.split(".")[0])
+    #         elif isinstance(node, ast.ImportFrom):
+    #             for alias in node.names:
+    #                 if alias.name != "*":
+    #                     known_names.add(alias.asname or alias.name)
+    #         elif isinstance(node, ast.ExceptHandler) and node.name:
+    #             known_names.add(node.name)
+    #         elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+    #             known_names.add(node.id)
+    #         elif isinstance(node, (ast.comprehension,)):
+    #             for sub in ast.walk(node.target):
+    #                 if isinstance(sub, ast.Name):
+    #                     known_names.add(sub.id)
+
+    #     for node in ast.walk(tree):
+    #         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+    #             if node.id not in known_names:
+    #                 ln = getattr(node, "lineno", None)
+    #                 col = getattr(node, "col_offset", None)
+    #                 end_col = getattr(node, "end_col_offset", None)
+    #                 if ln and col is not None and 1 <= ln <= len(lines):
+    #                     line_txt = lines[ln - 1]
+    #                     s_col = max(0, min(col, len(line_txt)))
+    #                     e_col = max(s_col + 1, min(end_col or (s_col + len(node.id)), len(line_txt)))
+    #                     spans.append((ln, s_col, e_col))
+
+    #     return spans
+    
     def _find_undefined_and_syntax_spans(self, source: str, lines: list[str]) -> list[tuple[int, int, int]]:
         spans: list[tuple[int, int, int]] = []
         try:
@@ -2432,17 +2489,65 @@ class PyLaghuIDE:
             err_line = exc.lineno if exc.lineno and 1 <= exc.lineno <= len(lines) else 1
             line_txt = lines[err_line - 1] if lines else ""
             col = max(0, (exc.offset or 1) - 1)
-            end_col = max(col + 1, min(len(line_txt), col + (exc.end_offset - exc.offset if exc.end_offset and exc.offset else 1)))
+            end_col = max(
+                col + 1,
+                min(len(line_txt), col + (exc.end_offset - exc.offset if exc.end_offset and exc.offset else 1)),
+            )
             if not line_txt:
                 spans.append((err_line, 0, 1))
             else:
                 spans.append((err_line, min(col, len(line_txt)), min(max(col + 1, end_col), len(line_txt))))
             return spans
-
-        known_names: set[str] = set(BUILTIN_NAMES) | set(PYTHON_KEYWORDS)
-        for node in ast.walk(tree):
+    
+        # Pass 1: collect module-level definitions, imports, builtins, and keywords
+        module_names: set[str] = set(BUILTIN_NAMES) | set(PYTHON_KEYWORDS)
+        for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                known_names.add(node.name)
+                module_names.add(node.name)
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    module_names.add(alias.asname or alias.name.split(".")[0])
+            elif isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    if alias.name != "*":
+                        module_names.add(alias.asname or alias.name)
+            elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                module_names.add(node.id)
+            elif isinstance(node, ast.ExceptHandler) and node.name:
+                module_names.add(node.name)
+    
+        def _record_span(node: ast.AST) -> None:
+            ln = getattr(node, "lineno", None)
+            col = getattr(node, "col_offset", None)
+            end_col = getattr(node, "end_col_offset", None)
+            if isinstance(node, ast.Name) and ln and col is not None and 1 <= ln <= len(lines):
+                line_txt = lines[ln - 1]
+                s_col = max(0, min(col, len(line_txt)))
+                e_col = max(s_col + 1, min(end_col or (s_col + len(node.id)), len(line_txt)))
+                spans.append((ln, s_col, e_col))
+    
+        def _collect_target_names(target: ast.AST, scope_names: set[str]) -> None:
+            for sub in ast.walk(target):
+                if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del)):
+                    scope_names.add(sub.id)
+    
+        def _visit_block(stmts: list[ast.stmt], scopes: list[set[str]]) -> None:
+            for stmt in stmts:
+                _visit_node(stmt, scopes)
+    
+        def _visit_node(node: ast.AST, scopes: list[set[str]]) -> None:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                # Function name binds in current scope; defaults/decorators evaluate in outer scope
+                scopes[-1].add(node.name)
+                for dec in node.decorator_list:
+                    _visit_node(dec, scopes)
+                for default in node.args.defaults:
+                    _visit_node(default, scopes)
+                for kw_default in node.args.kw_defaults:
+                    if kw_default is not None:
+                        _visit_node(kw_default, scopes)
+    
+                fn_scope: set[str] = set()
                 for arg in (
                     node.args.posonlyargs
                     + node.args.args
@@ -2450,35 +2555,144 @@ class PyLaghuIDE:
                     + ([node.args.vararg] if node.args.vararg else [])
                     + ([node.args.kwarg] if node.args.kwarg else [])
                 ):
-                    known_names.add(arg.arg)
-            elif isinstance(node, ast.Import):
-                for alias in node.names:
-                    known_names.add(alias.asname or alias.name.split(".")[0])
-            elif isinstance(node, ast.ImportFrom):
-                for alias in node.names:
-                    if alias.name != "*":
-                        known_names.add(alias.asname or alias.name)
-            elif isinstance(node, ast.ExceptHandler) and node.name:
-                known_names.add(node.name)
-            elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
-                known_names.add(node.id)
-            elif isinstance(node, (ast.comprehension,)):
-                for sub in ast.walk(node.target):
-                    if isinstance(sub, ast.Name):
-                        known_names.add(sub.id)
-
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
-                if node.id not in known_names:
-                    ln = getattr(node, "lineno", None)
-                    col = getattr(node, "col_offset", None)
-                    end_col = getattr(node, "end_col_offset", None)
-                    if ln and col is not None and 1 <= ln <= len(lines):
-                        line_txt = lines[ln - 1]
-                        s_col = max(0, min(col, len(line_txt)))
-                        e_col = max(s_col + 1, min(end_col or (s_col + len(node.id)), len(line_txt)))
-                        spans.append((ln, s_col, e_col))
-
+                    fn_scope.add(arg.arg)
+    
+                _visit_block(node.body, scopes + [fn_scope])
+                return
+    
+            if isinstance(node, ast.ClassDef):
+                scopes[-1].add(node.name)
+                for dec in node.decorator_list:
+                    _visit_node(dec, scopes)
+                for base in node.bases:
+                    _visit_node(base, scopes)
+                for kw in node.keywords:
+                    _visit_node(kw, scopes)
+    
+                # Class attributes stay in class_scope; methods only see outer scopes + module_names
+                class_scope: set[str] = set()
+                method_visible_scopes = scopes + [class_scope]
+                for stmt in node.body:
+                    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        _visit_node(stmt, scopes)
+                    else:
+                        _visit_node(stmt, method_visible_scopes)
+                return
+    
+            if isinstance(node, ast.Global):
+                scopes[-1].update(node.names)
+                module_names.update(node.names)
+                return
+    
+            if isinstance(node, ast.Nonlocal):
+                scopes[-1].update(node.names)
+                if len(scopes) > 1:
+                    scopes[-2].update(node.names)
+                return
+    
+            if isinstance(node, ast.NamedExpr):
+                _visit_node(node.value, scopes)
+                if isinstance(node.target, ast.Name):
+                    scopes[-1].add(node.target.id)
+                return
+    
+            if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+                comp_scope: set[str] = set()
+                comp_scopes = scopes + [comp_scope]
+                # First generator iter is evaluated in outer scope
+                if node.generators:
+                    _visit_node(node.generators[0].iter, scopes)
+                    _collect_target_names(node.generators[0].target, comp_scope)
+                    for iff in node.generators[0].ifs:
+                        _visit_node(iff, comp_scopes)
+                    for gen in node.generators[1:]:
+                        _visit_node(gen.iter, comp_scopes)
+                        _collect_target_names(gen.target, comp_scope)
+                        for iff in gen.ifs:
+                            _visit_node(iff, comp_scopes)
+                _visit_node(node.elt, comp_scopes)
+                return
+    
+            if isinstance(node, ast.DictComp):
+                comp_scope = set()
+                comp_scopes = scopes + [comp_scope]
+                if node.generators:
+                    _visit_node(node.generators[0].iter, scopes)
+                    _collect_target_names(node.generators[0].target, comp_scope)
+                    for iff in node.generators[0].ifs:
+                        _visit_node(iff, comp_scopes)
+                    for gen in node.generators[1:]:
+                        _visit_node(gen.iter, comp_scopes)
+                        _collect_target_names(gen.target, comp_scope)
+                        for iff in gen.ifs:
+                            _visit_node(iff, comp_scopes)
+                _visit_node(node.key, comp_scopes)
+                _visit_node(node.value, comp_scopes)
+                return
+    
+            if isinstance(node, ast.ExceptHandler):
+                handler_scope = set(scopes[-1])
+                if node.name:
+                    handler_scope.add(node.name)
+                if node.type:
+                    _visit_node(node.type, scopes)
+                _visit_block(node.body, scopes[:-1] + [handler_scope])
+                return
+    
+            if isinstance(node, (ast.MatchAs, ast.MatchStar)):
+                if node.name:
+                    scopes[-1].add(node.name)
+                if getattr(node, "pattern", None) is not None:
+                    _visit_node(node.pattern, scopes)
+                return
+    
+            if isinstance(node, ast.Assign):
+                _visit_node(node.value, scopes)
+                for target in node.targets:
+                    _collect_target_names(target, scopes[-1])
+                return
+    
+            if isinstance(node, ast.AnnAssign):
+                if node.value is not None:
+                    _visit_node(node.value, scopes)
+                if isinstance(node.annotation, ast.AST):
+                    _visit_node(node.annotation, scopes)
+                _collect_target_names(node.target, scopes[-1])
+                return
+    
+            if isinstance(node, ast.AugAssign):
+                _visit_node(node.value, scopes)
+                _collect_target_names(node.target, scopes[-1])
+                return
+    
+            if isinstance(node, (ast.For, ast.AsyncFor)):
+                _visit_node(node.iter, scopes)
+                _collect_target_names(node.target, scopes[-1])
+                _visit_block(node.body, scopes)
+                _visit_block(node.orelse, scopes)
+                return
+    
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    _visit_node(item.context_expr, scopes)
+                    if item.optional_vars is not None:
+                        _collect_target_names(item.optional_vars, scopes[-1])
+                _visit_block(node.body, scopes)
+                return
+    
+            if isinstance(node, ast.Name):
+                if isinstance(node.ctx, (ast.Store, ast.Del)):
+                    scopes[-1].add(node.id)
+                elif isinstance(node.ctx, ast.Load):
+                    in_scope = any(node.id in s for s in scopes) or (node.id in module_names)
+                    if not in_scope:
+                        _record_span(node)
+                return
+    
+            for child in ast.iter_child_nodes(node):
+                _visit_node(child, scopes)
+    
+        _visit_block(tree.body, [set()])
         return spans
 
     def _schedule_syntax_highlighting(self, delay_ms: int = 80) -> None:
