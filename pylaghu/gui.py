@@ -12,599 +12,36 @@ ideal when your primary IDEs are already tied to dedicated workspaces.
 from __future__ import annotations
 
 import ast
-import builtins
 from datetime import datetime
-import json
-import keyword
+import importlib
 import os
 from pathlib import Path
 import re
-import shlex
-import shutil
 import subprocess
 import sys
 import textwrap
-import threading
+import time
 import traceback
 import tkinter as tk
-from tkinter import (
-    filedialog, messagebox, scrolledtext, 
-    simpledialog, ttk
-)
+from tkinter import messagebox, scrolledtext, ttk
+
 from . import __version__
-
-
-APP_DIR = Path(__file__).resolve().parent
-LOG_FILE = APP_DIR / "pylaghu_error.log"
-VENV_CONFIG_FILE = APP_DIR / "pylaghu_venvs.json"
-THEME_CONFIG_FILE = APP_DIR / "pylaghu_theme.json"
-
-# Theme palettes for eye comfort (light & dark)
-THEMES: dict[str, dict] = {
-    "Light Slate": {
-        "surface_bg": "#f8fafc",
-        "panel_bg": "#ffffff",
-        "subtle_bg": "#f1f5f9",
-        "accent_bg": "#e2e8f0",
-        "accent_active": "#dbeafe",
-        "border_hairline": "#cbd5e1",
-        "text_primary": "#0f172a",
-        "text_muted": "#475569",
-        "exec_bg": "#eef2f6",
-        "exec_btn_bg": "#e2e8f0",
-        "exec_btn_active_bg": "#cbd5e1",
-        "primary_btn_bg": "#2563eb",
-        "primary_btn_fg": "#ffffff",
-        "primary_btn_active_bg": "#1d4ed8",
-        "stop_btn_bg": "#fee2e2",
-        "stop_btn_fg": "#991b1b",
-        "stop_btn_active_bg": "#fecaca",
-        "step_highlight_bg": "#93c5fd",
-        "step_highlight_fg": "#0f172a",
-        "cell_highlight_bg": "#dbeafe",
-        "selection_bg": "#2563eb",
-        "selection_fg": "#ffffff",
-        "find_match_bg": "#fde047",
-        "find_match_fg": "#0f172a",
-        "current_find_bg": "#f97316",
-        "current_find_fg": "#ffffff",
-        "syntax": {
-            "keyword": "#7e22ce",
-            "class_name": "#0e7490",
-            "func_name": "#4338ca",
-            "imported_lib": "#1d4ed8",
-            "string": "#047857",
-            "comment": "#64748b",
-            "variable": "#1e293b",
-            "error": "#dc2626",
-        },
-    },
-    "Warm Paper": {
-        "surface_bg": "#f6f1e7",
-        "panel_bg": "#fcfaf5",
-        "subtle_bg": "#ede5d5",
-        "accent_bg": "#dfd3be",
-        "accent_active": "#d4e2d4",
-        "border_hairline": "#cbbba0",
-        "text_primary": "#2b241b",
-        "text_muted": "#6b5e4c",
-        "exec_bg": "#e9e2d4",
-        "exec_btn_bg": "#ddd3c0",
-        "exec_btn_active_bg": "#cfc2aa",
-        "primary_btn_bg": "#2f6f4e",
-        "primary_btn_fg": "#ffffff",
-        "primary_btn_active_bg": "#24583d",
-        "stop_btn_bg": "#f6d6d6",
-        "stop_btn_fg": "#8a2323",
-        "stop_btn_active_bg": "#ebbaba",
-        "step_highlight_bg": "#a7d3bc",
-        "step_highlight_fg": "#1b2a20",
-        "cell_highlight_bg": "#e4ede6",
-        "selection_bg": "#2f6f4e",
-        "selection_fg": "#ffffff",
-        "find_match_bg": "#f5d77f",
-        "find_match_fg": "#2b241b",
-        "current_find_bg": "#d97706",
-        "current_find_fg": "#ffffff",
-        "syntax": {
-            "keyword": "#8b2f7a",
-            "class_name": "#1b6b7a",
-            "func_name": "#3b4fa3",
-            "imported_lib": "#24588a",
-            "string": "#246b45",
-            "comment": "#7a6d5d",
-            "variable": "#2b241b",
-            "error": "#b91c1c",
-        },
-    },
-    "Nord Frost": {
-        "surface_bg": "#e5e9f0",
-        "panel_bg": "#eceff4",
-        "subtle_bg": "#d8dee9",
-        "accent_bg": "#c8d0de",
-        "accent_active": "#bfcde0",
-        "border_hairline": "#b4bfd0",
-        "text_primary": "#2e3440",
-        "text_muted": "#4c566a",
-        "exec_bg": "#dfe5ee",
-        "exec_btn_bg": "#cfd8e6",
-        "exec_btn_active_bg": "#becad9",
-        "primary_btn_bg": "#5e81ac",
-        "primary_btn_fg": "#ffffff",
-        "primary_btn_active_bg": "#4c6b92",
-        "stop_btn_bg": "#f3d5da",
-        "stop_btn_fg": "#9b2c3b",
-        "stop_btn_active_bg": "#e8bcc4",
-        "step_highlight_bg": "#88c0d0",
-        "step_highlight_fg": "#2e3440",
-        "cell_highlight_bg": "#d8e3ee",
-        "selection_bg": "#5e81ac",
-        "selection_fg": "#ffffff",
-        "find_match_bg": "#ebcb8b",
-        "find_match_fg": "#2e3440",
-        "current_find_bg": "#d08770",
-        "current_find_fg": "#ffffff",
-        "syntax": {
-            "keyword": "#81a1c1",
-            "class_name": "#8fbcbb",
-            "func_name": "#5e81ac",
-            "imported_lib": "#4c566a",
-            "string": "#5e8c6a",
-            "comment": "#616e88",
-            "variable": "#2e3440",
-            "error": "#bf616a",
-        },
-    },
-    "Midnight Dark": {
-        "surface_bg": "#0f172a",
-        "panel_bg": "#111827",
-        "subtle_bg": "#1e293b",
-        "accent_bg": "#334155",
-        "accent_active": "#1d4ed8",
-        "border_hairline": "#334155",
-        "text_primary": "#e2e8f0",
-        "text_muted": "#94a3b8",
-        "exec_bg": "#162033",
-        "exec_btn_bg": "#22304a",
-        "exec_btn_active_bg": "#2d4061",
-        "primary_btn_bg": "#3b82f6",
-        "primary_btn_fg": "#ffffff",
-        "primary_btn_active_bg": "#2563eb",
-        "stop_btn_bg": "#450a0a",
-        "stop_btn_fg": "#fca5a5",
-        "stop_btn_active_bg": "#7f1d1d",
-        "step_highlight_bg": "#1d4ed8",
-        "step_highlight_fg": "#f8fafc",
-        "cell_highlight_bg": "#172036",
-        "selection_bg": "#2563eb",
-        "selection_fg": "#ffffff",
-        "find_match_bg": "#854d0e",
-        "find_match_fg": "#fef08a",
-        "current_find_bg": "#ea580c",
-        "current_find_fg": "#ffffff",
-        "syntax": {
-            "keyword": "#c084fc",
-            "class_name": "#22d3ee",
-            "func_name": "#818cf8",
-            "imported_lib": "#60a5fa",
-            "string": "#34d399",
-            "comment": "#94a3b8",
-            "variable": "#e2e8f0",
-            "error": "#f87171",
-        },
-    },
-    "Catppuccin Mocha": {
-        "surface_bg": "#181825",
-        "panel_bg": "#1e1e2e",
-        "subtle_bg": "#313244",
-        "accent_bg": "#45475a",
-        "accent_active": "#585b70",
-        "border_hairline": "#45475a",
-        "text_primary": "#cdd6f4",
-        "text_muted": "#a6adc8",
-        "exec_bg": "#242436",
-        "exec_btn_bg": "#36364d",
-        "exec_btn_active_bg": "#474763",
-        "primary_btn_bg": "#89b4fa",
-        "primary_btn_fg": "#11111b",
-        "primary_btn_active_bg": "#74c7ec",
-        "stop_btn_bg": "#4c2432",
-        "stop_btn_fg": "#f38ba8",
-        "stop_btn_active_bg": "#6e3246",
-        "step_highlight_bg": "#45475a",
-        "step_highlight_fg": "#f5e0dc",
-        "cell_highlight_bg": "#252638",
-        "selection_bg": "#89b4fa",
-        "selection_fg": "#11111b",
-        "find_match_bg": "#5c4b1e",
-        "find_match_fg": "#f9e2af",
-        "current_find_bg": "#fab387",
-        "current_find_fg": "#11111b",
-        "syntax": {
-            "keyword": "#cba6f7",
-            "class_name": "#89dceb",
-            "func_name": "#89b4fa",
-            "imported_lib": "#74c7ec",
-            "string": "#a6e3a1",
-            "comment": "#7f849c",
-            "variable": "#cdd6f4",
-            "error": "#f38ba8",
-        },
-    },
-}
-
-DEFAULT_THEME_NAME = "Light Slate"
-
-AUTO_CLOSE_PAIRS: dict[str, str] = {
-    "(": ")",
-    "[": "]",
-    "{": "}",
-    '"': '"',
-    "'": "'",
-}
-AUTO_CLOSE_CLOSERS = set(AUTO_CLOSE_PAIRS.values())
-
-PYTHON_KEYWORDS = set(keyword.kwlist) | {"True", "False", "None"}
-BUILTIN_NAMES = set(dir(builtins))
-
-SKIP_DIRS = {
-    ".git",
-    "__pycache__",
-    ".venv",
-    "venv",
-    ".env",
-    "node_modules",
-    ".idea",
-    ".vscode",
-}
-
-SKIP_EXTS = {
-    ".png",
-    ".jpg",
-    ".jpeg",
-    ".gif",
-    ".webp",
-    ".ico",
-    ".pdf",
-    ".zip",
-    ".tar",
-    ".gz",
-    ".exe",
-    ".dll",
-    ".pyc",
-}
-
-CANDIDATE_VENV_NAMES = (".venv", "venv", ".env", "env")
-CELL_MARKER_RE = re.compile(r"^\s*#(?:\s*%%|\s*In\[[^\]]*\]:?)")
-
-SESSION_RUNNER_CODE = """
-import contextlib
-import importlib
-import inspect
-import io
-import json
-import pkgutil
-import sys
-import traceback
-
-session_globals = {"__name__": "__pylaghu_session__"}
-
-
-def _summarize_var(name, obj):
-    tname = type(obj).__name__
-    mod = type(obj).__module__
-    full_type = f"{mod}.{tname}" if mod and mod != "builtins" else tname
-    kind = "scalar"
-    size_str = "-"
-
-    if hasattr(obj, "shape") and hasattr(obj, "head") and "pandas" in mod:
-        kind = "dataframe" if hasattr(obj, "columns") else "series"
-        size_str = str(obj.shape)
-        val_preview = f"cols={list(obj.columns)}" if hasattr(obj, "columns") else f"name={getattr(obj, 'name', '')}"
-    elif hasattr(obj, "shape") and "numpy" in mod:
-        kind = "ndarray"
-        size_str = str(obj.shape)
-        val_preview = f"dtype={getattr(obj, 'dtype', '')} {repr(obj)[:120]}"
-    elif isinstance(obj, dict):
-        kind = "dict"
-        size_str = f"{len(obj)} keys"
-        val_preview = repr(obj)[:140]
-    elif isinstance(obj, (list, tuple, set)):
-        kind = "seq"
-        size_str = f"{len(obj)} items"
-        val_preview = repr(obj)[:140]
-    else:
-        val_preview = repr(obj)[:140]
-
-    return {
-        "name": name,
-        "type": full_type,
-        "size": size_str,
-        "value": val_preview.replace("\\n", " "),
-        "kind": kind,
-    }
-
-
-def _list_vars():
-    items = []
-    for k, v in list(session_globals.items()):
-        if k.startswith("__"):
-            continue
-        if inspect.ismodule(v):
-            continue
-        try:
-            items.append(_summarize_var(k, v))
-        except Exception as exc:
-            items.append({"name": k, "type": type(v).__name__, "size": "?", "value": f"<error: {exc}>", "kind": "scalar"})
-    return items
-
-
-def _extract_table(obj, max_rows=500):
-    mod = type(obj).__module__
-    if hasattr(obj, "shape") and hasattr(obj, "iloc") and "pandas" in mod:
-        sub = obj.iloc[:max_rows]
-        if hasattr(sub, "columns"):
-            cols = ["index"] + [str(c) for c in sub.columns]
-            rows = []
-            for idx, row in zip(sub.index, sub.itertuples(index=False, name=None)):
-                rows.append([str(idx)] + [str(x) for x in row])
-            return {"title": f"DataFrame ({obj.shape[0]} x {obj.shape[1]})", "columns": cols, "rows": rows}
-        else:
-            cols = ["index", str(getattr(sub, "name", "value"))]
-            rows = [[str(idx), str(val)] for idx, val in zip(sub.index, sub.tolist())]
-            return {"title": f"Series ({len(obj)})", "columns": cols, "rows": rows}
-
-    if hasattr(obj, "shape") and "numpy" in mod:
-        arr = obj
-        if arr.ndim == 0:
-            return {"title": "NumPy Scalar", "columns": ["value"], "rows": [[str(arr.item())]]}
-        if arr.ndim == 1:
-            sub = arr[:max_rows]
-            return {
-                "title": f"ndarray {arr.shape} ({arr.dtype})",
-                "columns": ["index", "value"],
-                "rows": [[str(i), str(v)] for i, v in enumerate(sub.tolist())],
-            }
-        if arr.ndim == 2:
-            sub = arr[:max_rows, :50]
-            cols = ["row"] + [f"col_{j}" for j in range(sub.shape[1])]
-            rows = [[str(i)] + [str(x) for x in r] for i, r in enumerate(sub.tolist())]
-            return {"title": f"ndarray {arr.shape} ({arr.dtype})", "columns": cols, "rows": rows}
-        return {"title": f"ndarray {arr.shape}", "columns": ["repr"], "rows": [[repr(arr)[:4000]]]}
-
-    if isinstance(obj, dict):
-        items = list(obj.items())[:max_rows]
-        return {
-            "title": f"dict ({len(obj)} keys)",
-            "columns": ["key", "type", "value"],
-            "rows": [[str(k), type(v).__name__, repr(v)[:300]] for k, v in items],
-        }
-
-    if isinstance(obj, (list, tuple, set)):
-        seq = list(obj)[:max_rows]
-        return {
-            "title": f"{type(obj).__name__} ({len(obj)} items)",
-            "columns": ["index", "type", "value"],
-            "rows": [[str(i), type(v).__name__, repr(v)[:300]] for i, v in enumerate(seq)],
-        }
-
-    return {
-        "title": f"{type(obj).__name__}",
-        "columns": ["attribute / repr"],
-        "rows": [[repr(obj)[:4000]]],
-    }
-
-
-def _format_text_inspect(obj):
-    mod = type(obj).__module__
-    if hasattr(obj, "shape") and hasattr(obj, "head") and "pandas" in mod:
-        parts = [f"Type: {mod}.{type(obj).__name__} | Shape: {obj.shape}"]
-        if hasattr(obj, "columns"):
-            parts.append(f"Columns: {list(obj.columns)}")
-        if hasattr(obj, "dtypes"):
-            parts.append("Dtypes:\\n" + obj.dtypes.to_string())
-        try:
-            parts.append("Head(15):\\n" + obj.head(15).to_string())
-        except Exception:
-            parts.append(repr(obj))
-        return "\\n".join(parts)
-    return repr(obj)
-
-
-def _doc_lookup(symbol):
-    try:
-        obj = eval(compile(symbol, "<doc>", "eval"), session_globals)
-    except Exception:
-        try:
-            obj = getattr(builtins, symbol)
-        except Exception as exc:
-            return f"Could not resolve '{symbol}' in current session or builtins.\\n({exc})"
-
-    lines = [f"Object: {symbol}", f"Type: {type(obj).__module__}.{type(obj).__name__}"]
-    try:
-        sig = inspect.signature(obj)
-        lines.append(f"Signature: {symbol}{sig}")
-    except Exception:
-        pass
-    try:
-        src_file = inspect.getsourcefile(obj)
-        if src_file:
-            lines.append(f"Source: {src_file}")
-    except Exception:
-        pass
-    doc = inspect.getdoc(obj)
-    lines.append("\\nDocstring:\\n" + (doc if doc else "(No docstring available)"))
-    return "\\n".join(lines)
-
-
-def _resolve_target_for_attr(target_expr, import_module_hint=""):
-    if target_expr:
-        try:
-            return eval(compile(target_expr, "<attr>", "eval"), session_globals)
-        except Exception:
-            pass
-
-    mod_name = (import_module_hint or target_expr).strip()
-    if mod_name:
-        try:
-            return importlib.import_module(mod_name)
-        except Exception:
-            parts = mod_name.split(".")
-            if len(parts) > 1:
-                try:
-                    parent = importlib.import_module(".".join(parts[:-1]))
-                    return getattr(parent, parts[-1])
-                except Exception:
-                    pass
-    return None
-
-
-def _complete_attr(target_expr, import_module_hint="", prefix="", include_private=False):
-    obj = _resolve_target_for_attr(target_expr, import_module_hint=import_module_hint)
-    if obj is None:
-        return []
-
-    names = set()
-    try:
-        names.update(dir(obj))
-    except Exception:
-        pass
-
-    if inspect.ismodule(obj) and hasattr(obj, "__path__"):
-        try:
-            for _importer, modname, _ispkg in pkgutil.iter_modules(obj.__path__):
-                names.add(modname)
-        except Exception:
-            pass
-
-    entries = []
-    for name in sorted(names):
-        if not name or not name.isidentifier():
-            continue
-        if not include_private and name.startswith("_"):
-            continue
-        if prefix and not name.startswith(prefix):
-            continue
-
-        kind = "attr"
-        suffix = ""
-        try:
-            attr_val = getattr(obj, name)
-            if inspect.ismodule(attr_val):
-                kind = "module"
-            elif inspect.isclass(attr_val):
-                kind = "class"
-                suffix = "()"
-            elif callable(attr_val):
-                kind = "func"
-                suffix = "()"
-        except Exception:
-            pass
-
-        entries.append({"name": name, "kind": kind, "suffix": suffix})
-        if len(entries) >= 250:
-            break
-
-    priority = {"func": 0, "class": 1, "module": 2, "attr": 3}
-    entries.sort(key=lambda item: (priority.get(item["kind"], 9), item["name"].lower()))
-    return entries
-
-
-for raw in sys.stdin:
-    raw = raw.strip()
-    if not raw:
-        continue
-    try:
-        msg = json.loads(raw)
-        cmd = msg.get("cmd")
-
-        if cmd == "vars":
-            sys.stdout.write(json.dumps({"ok": True, "vars": _list_vars()}) + "\\n")
-            sys.stdout.flush()
-            continue
-
-        if cmd == "complete":
-            target_expr = msg.get("target", "").strip()
-            import_hint = msg.get("import_module", "").strip()
-            prefix = msg.get("prefix", "").strip()
-            include_private = bool(msg.get("include_private", False))
-            items = _complete_attr(
-                target_expr,
-                import_module_hint=import_hint,
-                prefix=prefix,
-                include_private=include_private,
-            )
-            sys.stdout.write(json.dumps({"ok": True, "items": items}) + "\\n")
-            sys.stdout.flush()
-            continue
-
-        if cmd == "table":
-            expr = msg.get("expr", "").strip()
-            max_rows = int(msg.get("max_rows", 500))
-            try:
-                val = eval(compile(expr, "<table_viewer>", "eval"), session_globals)
-                table_data = _extract_table(val, max_rows=max_rows)
-                resp = {"ok": True, "table": table_data, "error": None}
-            except Exception:
-                resp = {"ok": False, "table": None, "error": traceback.format_exc()}
-            sys.stdout.write(json.dumps(resp) + "\\n")
-            sys.stdout.flush()
-            continue
-
-        if cmd == "inspect":
-            expr = msg.get("expr", "").strip()
-            buf_out = io.StringIO()
-            err_text = None
-            with contextlib.redirect_stdout(buf_out):
-                try:
-                    val = eval(compile(expr, "<explorer>", "eval"), session_globals)
-                    print(_format_text_inspect(val))
-                except Exception:
-                    err_text = traceback.format_exc()
-            sys.stdout.write(json.dumps({"ok": err_text is None, "output": buf_out.getvalue(), "error": err_text}) + "\\n")
-            sys.stdout.flush()
-            continue
-
-        if cmd == "doc":
-            sym = msg.get("symbol", "").strip()
-            sys.stdout.write(json.dumps({"ok": True, "doc": _doc_lookup(sym)}) + "\\n")
-            sys.stdout.flush()
-            continue
-
-        code = msg.get("code", "")
-        mode = msg.get("mode", "exec")
-        buf_out = io.StringIO()
-        buf_err = io.StringIO()
-        err_text = None
-
-        with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
-            try:
-                if mode == "eval":
-                    val = eval(compile(code, "<pylaghu>", "eval"), session_globals)
-                    if val is not None:
-                        print(repr(val))
-                else:
-                    exec(compile(code, "<pylaghu>", "exec"), session_globals)
-            except Exception:
-                err_text = traceback.format_exc()
-
-        resp = {
-            "ok": err_text is None,
-            "stdout": buf_out.getvalue(),
-            "stderr": buf_err.getvalue(),
-            "error": err_text,
-        }
-    except Exception as exc:
-        resp = {
-            "ok": False,
-            "stdout": "",
-            "stderr": "",
-            "error": f"Runner protocol error: {exc}",
-        }
-
-    sys.stdout.write(json.dumps(resp) + "\\n")
-    sys.stdout.flush()
-"""
+from .bg_theme import ThemeMixin
+from .consts import (
+    AUTO_CLOSE_CLOSERS,
+    AUTO_CLOSE_PAIRS,
+    BUILTIN_NAMES,
+    CELL_MARKER_RE,
+    DEDENT_EXIT_KEYWORDS,
+    LOG_FILE,
+    PYTHON_KEYWORDS,
+    SKIP_DIRS,
+    SKIP_EXTS,
+    THEMES,
+    load_saved_theme,
+)
+from .gui_buttons import ActionsMixin
+from .gui_session import SessionMixin
 
 
 def log_exception(exc_type: type[BaseException], exc_value: BaseException, exc_tb: object) -> None:
@@ -617,67 +54,7 @@ def log_exception(exc_type: type[BaseException], exc_value: BaseException, exc_t
         pass
 
 
-def load_saved_venvs() -> dict[str, str]:
-    if not VENV_CONFIG_FILE.is_file():
-        return {}
-    try:
-        data = json.loads(VENV_CONFIG_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, json.JSONDecodeError):
-        return {}
-
-
-def save_venv_for_repo(repo_root: Path, python_exe: Path) -> None:
-    data = load_saved_venvs()
-    data[str(repo_root.resolve())] = str(python_exe.resolve())
-    try:
-        VENV_CONFIG_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    except OSError:
-        pass
-
-
-def load_saved_theme() -> str:
-    if not THEME_CONFIG_FILE.is_file():
-        return DEFAULT_THEME_NAME
-    try:
-        data = json.loads(THEME_CONFIG_FILE.read_text(encoding="utf-8"))
-        name = data.get("theme") if isinstance(data, dict) else None
-        return name if name in THEMES else DEFAULT_THEME_NAME
-    except (OSError, json.JSONDecodeError):
-        return DEFAULT_THEME_NAME
-
-
-def save_theme_choice(theme_name: str) -> None:
-    try:
-        THEME_CONFIG_FILE.write_text(json.dumps({"theme": theme_name}, indent=2), encoding="utf-8")
-    except OSError:
-        pass
-
-
-def _hidden_subprocess_kwargs() -> dict:
-    if os.name != "nt":
-        return {}
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    startupinfo = subprocess.STARTUPINFO()
-    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    startupinfo.wShowWindow = subprocess.SW_HIDE
-    return {"creationflags": creationflags, "startupinfo": startupinfo}
-
-
-def venv_python_path(venv_dir: Path) -> Path | None:
-    candidates = [
-        venv_dir / "Scripts" / "python.exe",
-        venv_dir / "Scripts" / "python",
-        venv_dir / "bin" / "python3",
-        venv_dir / "bin" / "python",
-    ]
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate.resolve()
-    return None
-
-
-class PyLaghuIDE:
+class PyLaghuIDE(ThemeMixin, SessionMixin, ActionsMixin):
     def __init__(self, root: tk.Tk, initial_repo: Path | None = None) -> None:
         self.root = root
         self.current_theme_name = load_saved_theme()
@@ -716,6 +93,13 @@ class PyLaghuIDE:
         # Non-blocking run-file state (prevents freeze on Streamlit / long-running scripts)
         self._run_file_proc: subprocess.Popen[str] | None = None
         self._run_file_busy = False
+        self._session_busy_count: int = 0
+        self._exec_bar_saved_bg: str | None = None
+        self._exec_status_saved_fg: str | None = None
+        self._exec_status_wrap: tk.Frame | None = None
+        self._exec_status_dot: tk.Canvas | None = None
+        self._exec_status_label: tk.Label | None = None
+        self._exec_dot_id: int | None = None
 
         # Stateful session + stepping state
         self._session_proc: subprocess.Popen[str] | None = None
@@ -724,16 +108,20 @@ class PyLaghuIDE:
         self._step_line: int = 1
         self._step_file: Path | None = None
 
-        # Dot-autocomplete popup state
+        # Autocomplete popup state (dot-autocomplete + identifier autocomplete)
         self._ac_popup: tk.Toplevel | None = None
         self._ac_listbox: tk.Listbox | None = None
         self._ac_items: list[dict] = []
+        self._ac_mode: str = "dot"
+        self._ac_replace_start: str = ""
         self._ac_target_expr: str = ""
         self._ac_import_module: str = ""
         self._ac_prefix: str = ""
+        self._ac_start_index: str = ""
         self._ac_dot_index: str = ""
         self._context_target_dir: Path | None = None
         self._context_target_item: Path | None = None
+        self._suppress_autocomplete_until: float = 0.0
 
         # In-editor Find & Replace bar state (no keyboard 'f'/'F' interception)
         self._find_bar: tk.Frame | None = None
@@ -752,254 +140,16 @@ class PyLaghuIDE:
         if initial_repo and initial_repo.is_dir():
             self.load_repo(initial_repo)
 
-    def _configure_flat_theme(self) -> None:
-        t = self.theme
-        style = ttk.Style(self.root)
-        if "clam" in style.theme_names():
-            style.theme_use("clam")
-
-        style.configure(".", background=t["surface_bg"], foreground=t["text_primary"], borderwidth=0, relief="flat")
-        style.configure("TFrame", background=t["surface_bg"], relief="flat")
-        style.configure("TPanedwindow", background=t["border_hairline"], sashwidth=2, relief="flat")
-        style.configure("TNotebook", background=t["surface_bg"], tabmargins=[0, 0, 0, 0], borderwidth=0)
-        style.configure(
-            "TNotebook.Tab",
-            background=t["subtle_bg"],
-            foreground=t["text_muted"],
-            padding=[10, 6],
-            borderwidth=0,
-            focuscolor="",
-            font=("Segoe UI", 9),
-        )
-        style.map(
-            "TNotebook.Tab",
-            background=[("selected", t["panel_bg"]), ("active", t["subtle_bg"])],
-            foreground=[("selected", t["text_primary"]), ("active", t["text_primary"])],
-            font=[("selected", ("Segoe UI", 9)), ("active", ("Segoe UI", 9))],
-            padding=[("selected", [10, 6]), ("active", [10, 6])],
-        )
-        style.configure(
-            "Treeview",
-            background=t["panel_bg"],
-            fieldbackground=t["panel_bg"],
-            foreground=t["text_primary"],
-            borderwidth=0,
-            relief="flat",
-            rowheight=24,
-        )
-        style.configure(
-            "Treeview.Heading",
-            background=t["subtle_bg"],
-            foreground=t["text_primary"],
-            borderwidth=0,
-            relief="flat",
-            font=("Segoe UI", 9, "bold"),
-        )
-        style.map("Treeview", background=[("selected", t["selection_bg"])], foreground=[("selected", t["selection_fg"])])
-        style.configure("Vertical.TScrollbar", background=t["subtle_bg"], troughcolor=t["surface_bg"], borderwidth=0, relief="flat")
-        style.configure("Horizontal.TScrollbar", background=t["subtle_bg"], troughcolor=t["surface_bg"], borderwidth=0, relief="flat")
-        style.configure(
-            "TCombobox",
-            fieldbackground=t["panel_bg"],
-            background=t["accent_bg"],
-            foreground=t["text_primary"],
-            arrowcolor=t["text_primary"],
-            borderwidth=0,
-        )
-
-    def apply_theme(self, theme_name: str, persist: bool = True) -> None:
-        if theme_name not in THEMES:
-            return
-        self.current_theme_name = theme_name
-        self.theme = THEMES[theme_name]
-        t = self.theme
-
-        self.root.configure(bg=t["surface_bg"])
-        self._configure_flat_theme()
-
-        for fr in self._surface_frames:
-            if fr.winfo_exists():
-                fr.configure(bg=t["surface_bg"])
-        for lbl in self._surface_labels:
-            if lbl.winfo_exists():
-                lbl.configure(bg=t["surface_bg"], fg=t["text_primary"])
-        for fr in self._panel_frames:
-            if fr.winfo_exists():
-                fr.configure(bg=t["panel_bg"])
-        for lbl in self._panel_labels:
-            if lbl.winfo_exists():
-                lbl.configure(bg=t["panel_bg"], fg=t["text_primary"])
-        for lbl in self._muted_labels:
-            if lbl.winfo_exists():
-                lbl.configure(bg=lbl.master.cget("bg"), fg=t["text_muted"])
-
-        if hasattr(self, "exec_bar") and self.exec_bar.winfo_exists():
-            self.exec_bar.configure(bg=t["exec_bg"])
-            self.step_status_label.configure(bg=t["exec_bg"], fg=t["text_primary"])
-
-        for btn, role, custom_bg, custom_fg in self._flat_buttons:
-            if not btn.winfo_exists():
-                continue
-            if role == "primary":
-                btn.configure(bg=t["primary_btn_bg"], fg=t["primary_btn_fg"], activebackground=t["primary_btn_active_bg"], activeforeground=t["primary_btn_fg"])
-            elif role == "stop":
-                btn.configure(bg=t["stop_btn_bg"], fg=t["stop_btn_fg"], activebackground=t["stop_btn_active_bg"], activeforeground=t["stop_btn_fg"])
-            elif role == "exec":
-                btn.configure(bg=t["exec_btn_bg"], fg=t["text_primary"], activebackground=t["exec_btn_active_bg"], activeforeground=t["text_primary"])
-            elif role == "custom" and custom_bg and custom_fg:
-                btn.configure(bg=custom_bg, fg=custom_fg, activebackground=t["accent_active"], activeforeground=custom_fg)
-            else:
-                btn.configure(bg=t["accent_bg"], fg=t["text_primary"], activebackground=t["accent_active"], activeforeground=t["text_primary"])
-
-        for ent in self._flat_entries:
-            if ent.winfo_exists():
-                ent.configure(
-                    bg=t["panel_bg"],
-                    fg=t["text_primary"],
-                    insertbackground=t["text_primary"],
-                    highlightbackground=t["border_hairline"],
-                    highlightcolor=t["selection_bg"],
-                )
-
-        for lb in self._listboxes:
-            if lb.winfo_exists():
-                lb.configure(
-                    bg=t["panel_bg"],
-                    fg=t["text_primary"],
-                    highlightbackground=t["border_hairline"],
-                    selectbackground=t["selection_bg"],
-                    selectforeground=t["selection_fg"],
-                )
-
-        for st in self._scrolled_texts:
-            if st.winfo_exists():
-                st.configure(
-                    bg=t["panel_bg"],
-                    fg=t["text_primary"],
-                    highlightbackground=t["border_hairline"],
-                )
-
-        for menu in self._menus:
-            if menu.winfo_exists():
-                menu.configure(bg=t["panel_bg"], fg=t["text_primary"])
-
-        if hasattr(self, "tab_bar") and self.tab_bar.winfo_exists():
-            self.tab_bar.configure(bg=t["subtle_bg"])
-            self._render_tabs()
-
-        if self._find_bar is not None and self._find_bar.winfo_exists():
-            self._find_bar.configure(bg=t["subtle_bg"])
-            for row in self._find_bar.winfo_children():
-                if isinstance(row, tk.Frame):
-                    row.configure(bg=t["subtle_bg"])
-                    for child in row.winfo_children():
-                        if isinstance(child, tk.Label):
-                            is_muted = child is getattr(self, "_find_count_label", None)
-                            child.configure(bg=t["subtle_bg"], fg=t["text_muted"] if is_muted else t["text_primary"])
-                elif isinstance(row, tk.Label):
-                    is_muted = row is getattr(self, "_find_count_label", None)
-                    row.configure(bg=t["subtle_bg"], fg=t["text_muted"] if is_muted else t["text_primary"])
-
-        if hasattr(self, "line_numbers") and self.line_numbers.winfo_exists():
-            self.line_numbers.configure(bg=t["subtle_bg"], fg=t["text_muted"])
-
-        if hasattr(self, "editor") and self.editor.winfo_exists():
-            self.editor.configure(bg=t["panel_bg"], fg=t["text_primary"], insertbackground=t["text_primary"])
-            self.editor.tag_configure("sel", background=t["selection_bg"], foreground=t["selection_fg"])
-            self.editor.tag_configure("step_highlight", background=t["step_highlight_bg"], foreground=t["step_highlight_fg"])
-            self.editor.tag_configure("cell_highlight", background=t["cell_highlight_bg"])
-            self.editor.tag_configure("find_match", background=t["find_match_bg"], foreground=t["find_match_fg"])
-            self.editor.tag_configure("current_find_match", background=t["current_find_bg"], foreground=t["current_find_fg"])
-            self._configure_syntax_tags()
-            self._apply_syntax_highlighting()
-
-        if self._ac_listbox is not None and self._ac_listbox.winfo_exists():
-            self._ac_listbox.configure(
-                bg=t["panel_bg"],
-                fg=t["text_primary"],
-                highlightbackground=t["border_hairline"],
-                selectbackground=t["selection_bg"],
-                selectforeground=t["selection_fg"],
-            )
-
-        if persist:
-            save_theme_choice(theme_name)
-
-    def _make_flat_button(
-        self,
-        parent: tk.Widget,
-        text: str,
-        command,
-        role: str = "default",
-        bg: str | None = None,
-        fg: str | None = None,
-        active_bg: str | None = None,
-        padx: int = 10,
-        pady: int = 4,
-        state: str = tk.NORMAL,
-    ) -> tk.Button:
-        t = self.theme
-        if role == "primary":
-            resolved_bg = t["primary_btn_bg"]
-            resolved_fg = t["primary_btn_fg"]
-            resolved_active = t["primary_btn_active_bg"]
-        elif role == "stop":
-            resolved_bg = t["stop_btn_bg"]
-            resolved_fg = t["stop_btn_fg"]
-            resolved_active = t["stop_btn_active_bg"]
-        elif role == "exec":
-            resolved_bg = t["exec_btn_bg"]
-            resolved_fg = t["text_primary"]
-            resolved_active = t["exec_btn_active_bg"]
-        elif role == "custom" and bg and fg:
-            resolved_bg = bg
-            resolved_fg = fg
-            resolved_active = active_bg or t["accent_active"]
-        else:
-            resolved_bg = bg or t["accent_bg"]
-            resolved_fg = fg or t["text_primary"]
-            resolved_active = active_bg or t["accent_active"]
-
-        btn = tk.Button(
-            parent,
-            text=text,
-            command=command,
-            bg=resolved_bg,
-            fg=resolved_fg,
-            activebackground=resolved_active,
-            activeforeground=resolved_fg,
-            disabledforeground="#94a3b8",
-            relief=tk.FLAT,
-            overrelief=tk.FLAT,
-            bd=0,
-            highlightthickness=0,
-            padx=padx,
-            pady=pady,
-            font=("Segoe UI", 9),
-            cursor="hand2",
-            state=state,
-        )
-        self._flat_buttons.append((btn, role, bg or "", fg or ""))
-        return btn
-
-    def _make_flat_entry(self, parent: tk.Widget, textvariable: tk.StringVar, font=("Consolas", 9)) -> tk.Entry:
-        t = self.theme
-        ent = tk.Entry(
-            parent,
-            textvariable=textvariable,
-            font=font,
-            bg=t["panel_bg"],
-            fg=t["text_primary"],
-            insertbackground=t["text_primary"],
-            relief=tk.FLAT,
-            bd=0,
-            highlightthickness=1,
-            highlightbackground=t["border_hairline"],
-            highlightcolor=t["selection_bg"],
-        )
-        self._flat_entries.append(ent)
-        return ent
-
+    # Keep the rest of PyLaghuIDE's UI, editor, autocomplete, syntax highlighting,
+    # tree/tab helpers, and _on_close() methods here from gui_v7.py.
+    # (Omitted only the methods now living in ThemeMixin, SessionMixin, and ActionsMixin.)
+    # _build_ui = None  # paste _build_ui and remaining methods from gui_v7.py
+    
+    def _on_editor_copy(self, _event: tk.Event | None = None) -> None:
+        self._suppress_autocomplete_until = time.monotonic() + 0.15
+        self._close_autocomplete()
+    
+    
     def _build_ui(self) -> None:
         t = self.theme
 
@@ -1100,7 +250,22 @@ class PyLaghuIDE:
             ("Run Selection (F9)", self.run_selected_lines),
         ]:
             self._make_flat_button(exec_bar, label, cmd, role="exec").pack(side=tk.RIGHT, padx=3, pady=4)
+        
+        # Live Running / Idle execution signal
+        status_wrap = tk.Frame(exec_bar, bg=t["exec_bg"])
+        status_wrap.pack(side=tk.RIGHT, padx=(4, 10), pady=4)
+        self._exec_status_wrap = status_wrap
 
+        dot = tk.Canvas(status_wrap, width=12, height=12, bg=t["exec_bg"], highlightthickness=0, bd=0)
+        self._exec_dot_id = dot.create_oval(2, 2, 10, 10, fill="#22c55e", outline="#22c55e", tags="exec_dot")
+        dot.pack(side=tk.LEFT, padx=(0, 5), pady=2)
+        self._exec_status_dot = dot
+
+        self._exec_status_label = tk.Label(
+            status_wrap, text="Idle", font=("Consolas", 8, "bold"), bg=t["exec_bg"], fg=t["text_muted"]
+        )
+        self._exec_status_label.pack(side=tk.LEFT)
+        
         # Main 3-column Layout: Left (Files + Find in Files) | Center (Editor) | Right (Notebook)
         main_pane = ttk.PanedWindow(self.root, orient=tk.HORIZONTAL)
         main_pane.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
@@ -1272,6 +437,7 @@ class PyLaghuIDE:
 
         self.editor.bind("<<Modified>>", self._on_editor_modified)
         self.editor.bind("<ButtonRelease-1>", self._on_editor_click)
+        self.editor.bind("<Double-1>", self._on_editor_double_click)
         self.editor.bind("<Button-3>", self._on_editor_right_click)
         self.editor.bind("<Button-2>", self._on_editor_right_click)
         self.editor.bind("<KeyRelease>", self._on_editor_key_release)
@@ -1291,6 +457,9 @@ class PyLaghuIDE:
         self.editor.bind("<MouseWheel>", lambda _e: self.root.after_idle(self._sync_line_numbers))
         self.editor.bind("<Button-4>", lambda _e: self.root.after_idle(self._sync_line_numbers))
         self.editor.bind("<Button-5>", lambda _e: self.root.after_idle(self._sync_line_numbers))
+        self.editor.bind("<Control-c>", self._on_editor_copy, add="+")
+        self.editor.bind("<Control-C>", self._on_editor_copy, add="+")
+        self.editor.bind("<<Copy>>", self._on_editor_copy, add="+")
         main_pane.add(editor_container, weight=3)
 
         # --- RIGHT PANE: Notebook Tabs ---
@@ -1494,6 +663,178 @@ class PyLaghuIDE:
         self._scrolled_texts.append(self.eval_output)
 
         self._sync_line_numbers()
+        self.editor.bind("<Control-Button-1>", self._on_editor_ctrl_click)
+        self.editor.bind("<Command-Button-1>", self._on_editor_ctrl_click)
+    
+    def _symbol_at_index(self, tk_index: str) -> str:
+        line_no = int(tk_index.split(".")[0])
+        col_no = int(tk_index.split(".")[1])
+        line_text = self.editor.get(f"{line_no}.0", f"{line_no}.end")
+        if not line_text:
+            return ""
+        left = col_no
+        while left > 0 and (line_text[left - 1].isalnum() or line_text[left - 1] in {"_", "."}):
+            left -= 1
+        right = col_no
+        while right < len(line_text) and (line_text[right].isalnum() or line_text[right] in {"_", "."}):
+            right += 1
+        return line_text[left:right].strip(".")
+    
+    def _resolve_module_file(self, module_name: str) -> Path | None:
+        if not self.repo_root or not module_name:
+            return None
+        parts = module_name.split(".")
+        candidate_file = (self.repo_root / Path(*parts)).with_suffix(".py")
+        if candidate_file.is_file():
+            return candidate_file.resolve()
+        candidate_pkg = self.repo_root / Path(*parts) / "__init__.py"
+        if candidate_pkg.is_file():
+            return candidate_pkg.resolve()
+        return None
+    
+    def _extract_def_snippet(self, source: str, symbol: str) -> tuple[str, str, int] | None:
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            return None
+    
+        lines = source.splitlines()
+        parts = symbol.split(".")
+        target_name = parts[-1]
+    
+        def _snippet_for(node: ast.AST) -> tuple[str, int] | None:
+            start = getattr(node, "lineno", None)
+            end = getattr(node, "end_lineno", None)
+            if not start or not end:
+                return None
+            if getattr(node, "decorator_list", None):
+                dec_starts = [d.lineno for d in node.decorator_list if getattr(d, "lineno", None)]
+                if dec_starts:
+                    start = min(start, *dec_starts)
+            block = "\n".join(lines[start - 1 : end])
+            return textwrap.dedent(block), start
+    
+        if len(parts) > 1:
+            parent_name = parts[-2]
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef) and node.name == parent_name:
+                    for item in node.body:
+                        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and item.name == target_name:
+                            snip = _snippet_for(item)
+                            if snip:
+                                kind = "class" if isinstance(item, ast.ClassDef) else "def"
+                                return f"{kind} {symbol}", snip[0], snip[1]
+    
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == target_name:
+                snip = _snippet_for(node)
+                if snip:
+                    kind = "class" if isinstance(node, ast.ClassDef) else "def"
+                    return f"{kind} {target_name}", snip[0], snip[1]
+    
+        return None
+        
+    def _find_symbol_in_repo(self, symbol: str) -> tuple[Path, str, int] | None:
+        if not self.repo_root:
+            return None
+        target = symbol.split(".")[-1]
+        for root_dir, dirs, files in os.walk(self.repo_root):
+            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+            for fname in files:
+                if not fname.endswith(".py"):
+                    continue
+                fpath = Path(root_dir) / fname
+                try:
+                    src = fpath.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    continue
+                found = self._extract_def_snippet(src, target)
+                if found:
+                    _kind, snippet, line_no = found
+                    return fpath.resolve(), snippet, line_no
+                # Fallback if AST parse fails (e.g., stray indentation in file)
+                lines = src.splitlines()
+                for idx, line in enumerate(lines, start=1):
+                    stripped = line.lstrip()
+                    if stripped.startswith((f"def {target}(", f"async def {target}(")):
+                        snippet = "\n".join(lines[idx - 1 : min(len(lines), idx + 40)])
+                        return fpath.resolve(), snippet, idx
+        return None
+    
+    def _open_definition_in_editable_tab(self, symbol: str) -> bool:
+        source = self.editor.get("1.0", "end-1c")
+        src_label = self.current_path.name if self.current_path else "buffer.py"
+
+        found = self._extract_def_snippet(source, symbol)
+        resolved_source = src_label
+
+        if found is None:
+            imports = self._extract_imports_from_source(source)
+            root_sym = symbol.split(".")[0]
+            if root_sym in imports:
+                mod_path = imports[root_sym]
+                candidates = [
+                    self._resolve_module_file(mod_path),
+                    self._resolve_module_file(mod_path.rsplit(".", 1)[0]) if "." in mod_path else None,
+                ]
+                target = symbol.split(".", 1)[1] if "." in symbol else mod_path.rsplit(".", 1)[-1]
+                for mod_file in candidates:
+                    if mod_file is None:
+                        continue
+                    if mod_file in self.open_tabs:
+                        mod_source = self.open_tabs[mod_file]["content"]
+                    else:
+                        try:
+                            mod_source = mod_file.read_text(encoding="utf-8")
+                        except (OSError, UnicodeDecodeError):
+                            continue
+                    found = self._extract_def_snippet(mod_source, target)
+                    if found is not None:
+                        resolved_source = mod_file.name
+                        break
+
+        if found is None:
+            repo_hit = self._find_symbol_in_repo(symbol)
+            if repo_hit is not None:
+                mod_file, snippet, start_line = repo_hit
+                found = (f"def {symbol.split('.')[-1]}", snippet, start_line)
+                resolved_source = mod_file.name
+
+        if found is None:
+            return False
+
+        _kind_label, snippet, start_line = found
+        base_key = self.current_path or Path("buffer.py")
+        tab_key = Path(f"{base_key}::def::{symbol}")
+
+        if tab_key not in self.open_tabs:
+            header = f"# Extracted from {resolved_source} (line {start_line}) — editable tab\n\n"
+            self.open_tabs[tab_key] = {
+                "content": header + snippet + "\n",
+                "dirty": False,
+                "virtual": True,
+                "label": f"{symbol} ({resolved_source})",
+                "source_path": mod_file,
+                "symbol": symbol.split(".")[-1],
+                "start_line": start_line,
+            }
+
+        self.switch_to_file(tab_key)
+        self.editor.focus_set()
+        return True
+    
+    def _on_editor_ctrl_click(self, event: tk.Event) -> str | None:
+        if not (event.state & 0x4) and not (event.state & 0x100000):
+            return None
+        self._close_autocomplete()
+        idx = self.editor.index(f"@{event.x},{event.y}")
+        sym = self._symbol_at_index(idx)
+        if not sym:
+            return None
+        if self._open_definition_in_editable_tab(sym):
+            return "break"
+        self.append_output(f"[Go to definition] Could not find source for '{sym}'")
+        return None
 
     def _bind_shortcuts(self) -> None:
         self.root.bind("<F5>", lambda _e: self.run_active_file())
@@ -1666,6 +1007,8 @@ class PyLaghuIDE:
         leading_ws_match = re.match(r"^([ \t]*)", before_cursor)
         indent = leading_ws_match.group(1) if leading_ws_match else ""
         stripped_before = before_cursor.rstrip()
+        stripped_lstrip = before_cursor.strip()
+
         if stripped_before.endswith((":", "(", "[", "{")):
             inner_indent = indent + "    "
             if next_char in {")", "]", "}"}:
@@ -1673,6 +1016,14 @@ class PyLaghuIDE:
                 self.editor.mark_set(tk.INSERT, f"{line_no + 1}.{len(inner_indent)}")
             else:
                 self.editor.insert(tk.INSERT, "\n" + inner_indent)
+        elif indent and any(
+            stripped_lstrip == kw or stripped_lstrip.startswith(kw + " ")
+            for kw in DEDENT_EXIT_KEYWORDS
+        ):
+            # Normalize tab/space width to 4-space step for clean dedent out of blocks
+            expanded = indent.expandtabs(4)
+            dedented = expanded[:-4] if len(expanded) >= 4 else ""
+            self.editor.insert(tk.INSERT, "\n" + dedented)
         else:
             self.editor.insert(tk.INSERT, "\n" + indent)
 
@@ -1951,6 +1302,8 @@ class PyLaghuIDE:
 
         for tab_path, state in self.open_tabs.items():
             tab_resolved = tab_path.resolve()
+            if state.get("virtual"):
+                continue  # (or preserve in _remap_open_tabs)
             if tab_resolved == old_resolved:
                 mapped = new_resolved
             elif tab_resolved.is_relative_to(old_resolved):
@@ -1961,7 +1314,7 @@ class PyLaghuIDE:
             updated_tabs[mapped] = state
             if self.current_path and tab_path.resolve() == self.current_path.resolve():
                 new_current = mapped
-
+            
         self.open_tabs = updated_tabs
         self.current_path = new_current
         if self._step_file:
@@ -1972,56 +1325,7 @@ class PyLaghuIDE:
                 self._step_file = new_resolved / step_resolved.relative_to(old_resolved)
         self._render_tabs()
 
-    def rename_file_or_folder(self, target_override: Path | None = None) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        target = target_override
-        if target is None:
-            sel = self.tree.selection()
-            if sel:
-                target = self._resolve_path_from_item(sel[0])
-        if target is None:
-            return
-
-        target_resolved = target.resolve()
-        repo_resolved = self.repo_root.resolve()
-        if target_resolved == repo_resolved:
-            messagebox.showwarning("Cannot Rename Root", "You cannot rename the open project root folder.")
-            return
-
-        new_name = simpledialog.askstring(
-            "Rename",
-            f"Enter new name for '{target_resolved.name}':",
-            initialvalue=target_resolved.name,
-            parent=self.root,
-        )
-        if not new_name:
-            return
-
-        cleaned = new_name.strip().replace("\\", "/")
-        if not cleaned or "/" in cleaned:
-            messagebox.showwarning("Invalid Name", "Enter a single file or folder name (no slashes).")
-            return
-
-        dest_path = (target_resolved.parent / cleaned).resolve()
-        if dest_path == target_resolved:
-            return
-
-        if dest_path.exists():
-            messagebox.showwarning("Already Exists", f"'{cleaned}' already exists in '{target_resolved.parent.name}'.")
-            return
-
-        try:
-            target_resolved.rename(dest_path)
-        except OSError as exc:
-            messagebox.showerror("Rename Error", f"Could not rename '{target_resolved.name}':\n{exc}")
-            return
-
-        self._remap_open_tabs(target_resolved, dest_path)
-        self._refresh_repo_tree(force_snapshot=True)
-
+    
     def _collect_project_folders(self) -> list[Path]:
         if not self.repo_root:
             return []
@@ -2032,98 +1336,7 @@ class PyLaghuIDE:
                 folders.append((Path(root_dir) / d).resolve())
         return folders
 
-    def move_file_or_folder_dialog(self, target_override: Path | None = None) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        target = target_override
-        if target is None:
-            sel = self.tree.selection()
-            if sel:
-                target = self._resolve_path_from_item(sel[0])
-        if target is None:
-            return
-
-        target_resolved = target.resolve()
-        repo_resolved = self.repo_root.resolve()
-        if target_resolved == repo_resolved:
-            messagebox.showwarning("Cannot Move Root", "You cannot move the open project root folder.")
-            return
-
-        candidate_folders = [
-            f for f in self._collect_project_folders()
-            if f != target_resolved.parent and f != target_resolved and not f.is_relative_to(target_resolved)
-        ]
-
-        t = self.theme
-        dlg = tk.Toplevel(self.root)
-        dlg.title(f"Move '{target_resolved.name}'")
-        dlg.geometry("420x320")
-        dlg.configure(bg=t["surface_bg"])
-        dlg.transient(self.root)
-        dlg.grab_set()
-
-        tk.Label(
-            dlg,
-            text=f"Select destination folder for '{target_resolved.relative_to(repo_resolved)}':",
-            anchor="w",
-            wraplength=390,
-            bg=t["surface_bg"],
-            fg=t["text_primary"],
-        ).pack(fill=tk.X, padx=10, pady=(10, 6))
-
-        lb = tk.Listbox(
-            dlg,
-            font=("Consolas", 9),
-            bg=t["panel_bg"],
-            fg=t["text_primary"],
-            relief=tk.FLAT,
-            bd=0,
-            highlightthickness=1,
-            highlightbackground=t["border_hairline"],
-        )
-        lb.pack(fill=tk.BOTH, expand=True, padx=10)
-
-        for folder in candidate_folders:
-            rel = "." if folder == repo_resolved else str(folder.relative_to(repo_resolved))
-            lb.insert(tk.END, f"{rel}/")
-
-        if lb.size() > 0:
-            lb.selection_set(0)
-
-        chosen_dest: list[Path | None] = [None]
-
-        def confirm_move() -> None:
-            sel = lb.curselection()
-            if sel:
-                chosen_dest[0] = candidate_folders[sel[0]]
-            dlg.destroy()
-
-        btn_row = tk.Frame(dlg, bg=t["surface_bg"])
-        btn_row.pack(fill=tk.X, padx=10, pady=10)
-        self._make_flat_button(btn_row, "Cancel", dlg.destroy).pack(side=tk.RIGHT, padx=4)
-        self._make_flat_button(btn_row, "Move", confirm_move, role="primary").pack(side=tk.RIGHT, padx=4)
-
-        self.root.wait_window(dlg)
-        dest_folder = chosen_dest[0]
-        if dest_folder is None:
-            return
-
-        dest_path = (dest_folder / target_resolved.name).resolve()
-        if dest_path.exists():
-            messagebox.showwarning("Destination Exists", f"'{target_resolved.name}' already exists in target folder.")
-            return
-
-        try:
-            shutil.move(str(target_resolved), str(dest_path))
-        except OSError as exc:
-            messagebox.showerror("Move Error", f"Could not move '{target_resolved.name}':\n{exc}")
-            return
-
-        self._remap_open_tabs(target_resolved, dest_path)
-        self._refresh_repo_tree(force_snapshot=True)
-
+    
     # --- Auto-Refresh Files (External + Internal) ---
     def _build_repo_snapshot(self) -> dict[str, tuple[bool, float]]:
         snap: dict[str, tuple[bool, float]] = {}
@@ -2141,15 +1354,39 @@ class PyLaghuIDE:
                     continue
         return snap
 
-    def _refresh_repo_tree(self, force_snapshot: bool = False) -> None:
+    def _collect_expanded_tree_paths(self, parent_id: str = "") -> set[Path]:
+        expanded: set[Path] = set()
+        for child in self.tree.get_children(parent_id):
+            vals = self.tree.item(child, "values")
+            if self.tree.item(child, "open") and vals:
+                expanded.add(Path(vals[0]).resolve())
+            expanded.update(self._collect_expanded_tree_paths(child))
+        return expanded
+
+    def _refresh_repo_tree(
+        self,
+        force_snapshot: bool = False,
+        expand_paths: set[Path] | None = None,
+    ) -> None:
         if not self.repo_root or not self.repo_root.is_dir():
             return
+        expanded_paths = self._collect_expanded_tree_paths("")
+        if expand_paths:
+            repo_resolved = self.repo_root.resolve()
+            for p in expand_paths:
+                cur = p.resolve()
+                while True:
+                    expanded_paths.add(cur)
+                    if cur == repo_resolved or cur.parent == cur:
+                        break
+                    cur = cur.parent
+
         selected_paths = {
             str(Path(self.tree.item(item, "values")[0]).resolve())
             for item in self.tree.selection()
             if self.tree.item(item, "values")
         }
-        self._populate_tree("", self.repo_root)
+        self._populate_tree("", self.repo_root, expanded_paths=expanded_paths)
         if selected_paths:
             self._restore_tree_selection("", selected_paths)
         if force_snapshot:
@@ -2177,6 +1414,8 @@ class PyLaghuIDE:
         removed: list[Path] = []
         self._sync_current_buffer()
         for tab_path, state in list(self.open_tabs.items()):
+            if state.get("virtual"):
+                continue  # (or preserve in _remap_open_tabs)
             if not tab_path.exists():
                 removed.append(tab_path)
                 continue
@@ -2198,7 +1437,7 @@ class PyLaghuIDE:
                             pass
                         self._sync_line_numbers()
                         self._apply_syntax_highlighting()
-
+                        
         for rpath in removed:
             if not self.open_tabs[rpath]["dirty"]:
                 del self.open_tabs[rpath]
@@ -2223,7 +1462,9 @@ class PyLaghuIDE:
     def _close_tabs_under_path(self, target: Path) -> None:
         target_resolved = target.resolve()
         to_close: list[Path] = []
-        for tab_path in list(self.open_tabs.keys()):
+        for tab_path, state in list(self.open_tabs.items()):
+            if state.get("virtual"):
+                continue
             tab_resolved = tab_path.resolve()
             if tab_resolved == target_resolved or tab_resolved.is_relative_to(target_resolved):
                 to_close.append(tab_path)
@@ -2248,170 +1489,7 @@ class PyLaghuIDE:
 
         if to_close:
             self._render_tabs()
-
-    def delete_file_or_folder(self, target_override: Path | None = None) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        target = target_override
-        if target is None:
-            sel = self.tree.selection()
-            if sel:
-                target = self._resolve_path_from_item(sel[0])
-        if target is None:
-            return
-
-        target_resolved = target.resolve()
-        repo_resolved = self.repo_root.resolve()
-        if target_resolved == repo_resolved:
-            messagebox.showwarning("Cannot Delete Root", "You cannot delete the open project root folder.")
-            return
-
-        try:
-            target_resolved.relative_to(repo_resolved)
-        except ValueError:
-            messagebox.showwarning("Outside Project", "Can only delete items inside the open project folder.")
-            return
-
-        if not target_resolved.exists():
-            self._refresh_repo_tree(force_snapshot=True)
-            return
-
-        rel_display = target_resolved.relative_to(repo_resolved)
-        if target_resolved.is_dir():
-            confirmed = messagebox.askyesno(
-                "Delete Folder",
-                f"Are you sure you want to delete the folder '{rel_display}' and all of its contents?",
-                icon=messagebox.WARNING,
-            )
-            if not confirmed:
-                return
-            try:
-                shutil.rmtree(target_resolved)
-            except OSError as exc:
-                messagebox.showerror("Delete Error", f"Could not delete folder '{rel_display}':\n{exc}")
-                return
-        else:
-            confirmed = messagebox.askyesno(
-                "Delete File",
-                f"Are you sure you want to delete '{rel_display}'?",
-                icon=messagebox.WARNING,
-            )
-            if not confirmed:
-                return
-            try:
-                target_resolved.unlink()
-            except OSError as exc:
-                messagebox.showerror("Delete Error", f"Could not delete file '{rel_display}':\n{exc}")
-                return
-
-        self._close_tabs_under_path(target_resolved)
-        self._refresh_repo_tree(force_snapshot=True)
-
-    def create_new_folder_dialog(self, base_dir_override: Path | None = None) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        base_dir = base_dir_override or self.repo_root
-        raw_name = simpledialog.askstring(
-            "New Folder",
-            "Enter folder name (e.g., exercises or week1/lab1):",
-            initialvalue="new_folder",
-            parent=self.root,
-        )
-        if not raw_name:
-            return
-
-        cleaned = raw_name.strip().replace("\\", "/")
-        if not cleaned:
-            return
-
-        rel_path = Path(cleaned)
-        if rel_path.is_absolute():
-            messagebox.showwarning("Invalid Name", "Enter a folder name or relative path inside the project folder.")
-            return
-
-        target_folder = (base_dir / rel_path).resolve()
-        try:
-            target_folder.relative_to(self.repo_root.resolve())
-        except ValueError:
-            messagebox.showwarning("Outside Project", "New folders must stay inside the open project folder.")
-            return
-
-        if target_folder.exists():
-            if target_folder.is_dir():
-                messagebox.showinfo("Folder Exists", f"'{rel_path}' already exists.")
-            else:
-                messagebox.showwarning("File Exists", f"A file named '{rel_path}' already exists.")
-            return
-
-        try:
-            target_folder.mkdir(parents=True, exist_ok=True)
-        except OSError as exc:
-            messagebox.showerror("Create Folder Error", f"Could not create '{rel_path}':\n{exc}")
-            return
-
-        self._refresh_repo_tree(force_snapshot=True)
-
-    def create_new_file_dialog(self, base_dir_override: Path | None = None) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        base_dir = base_dir_override or self.repo_root
-        raw_name = simpledialog.askstring(
-            "New File",
-            "Enter file name (e.g., hello or hello.py, notes.md, data.csv):",
-            initialvalue="untitled.py",
-            parent=self.root,
-        )
-        if not raw_name:
-            return
-
-        cleaned = raw_name.strip().replace("\\", "/")
-        if not cleaned:
-            return
-
-        rel_path = Path(cleaned)
-        if rel_path.is_absolute():
-            messagebox.showwarning("Invalid Name", "Enter a file name or relative path inside the project folder.")
-            return
-
-        if not rel_path.suffix:
-            rel_path = rel_path.with_suffix(".py")
-
-        target_file = (base_dir / rel_path).resolve()
-        try:
-            target_file.relative_to(self.repo_root.resolve())
-        except ValueError:
-            messagebox.showwarning("Outside Project", "New files must stay inside the open project folder.")
-            return
-
-        if target_file.exists():
-            if target_file.is_dir():
-                messagebox.showwarning("Already a Folder", f"'{rel_path}' is already a folder.")
-                return
-            choice = messagebox.askyesno(
-                "File Exists",
-                f"'{rel_path}' already exists. Open it in a tab?",
-            )
-            if choice:
-                self.open_file_in_tab(target_file)
-            return
-
-        try:
-            target_file.parent.mkdir(parents=True, exist_ok=True)
-            target_file.write_text("", encoding="utf-8")
-        except OSError as exc:
-            messagebox.showerror("Create File Error", f"Could not create '{rel_path}':\n{exc}")
-            return
-
-        self._refresh_repo_tree(force_snapshot=True)
-        self.open_file_in_tab(target_file)
-        self.editor.focus_set()
-
+            
     # --- Automatic Syntax Highlighting + Red Underline for Syntax / Missing Variables ---
     def _configure_syntax_tags(self) -> None:
         syn = self.theme["syntax"]
@@ -2424,63 +1502,6 @@ class PyLaghuIDE:
         self.editor.tag_configure("syn_var", foreground=syn["variable"])
         self.editor.tag_configure("syn_error", foreground=syn["error"], underline=True)
 
-    # def _find_undefined_and_syntax_spans(self, source: str, lines: list[str]) -> list[tuple[int, int, int]]:
-    #     spans: list[tuple[int, int, int]] = []
-    #     try:
-    #         tree = ast.parse(source)
-    #     except SyntaxError as exc:
-    #         err_line = exc.lineno if exc.lineno and 1 <= exc.lineno <= len(lines) else 1
-    #         line_txt = lines[err_line - 1] if lines else ""
-    #         col = max(0, (exc.offset or 1) - 1)
-    #         end_col = max(col + 1, min(len(line_txt), col + (exc.end_offset - exc.offset if exc.end_offset and exc.offset else 1)))
-    #         if not line_txt:
-    #             spans.append((err_line, 0, 1))
-    #         else:
-    #             spans.append((err_line, min(col, len(line_txt)), min(max(col + 1, end_col), len(line_txt))))
-    #         return spans
-
-    #     known_names: set[str] = set(BUILTIN_NAMES) | set(PYTHON_KEYWORDS)
-    #     for node in ast.walk(tree):
-    #         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-    #             known_names.add(node.name)
-    #             for arg in (
-    #                 node.args.posonlyargs
-    #                 + node.args.args
-    #                 + node.args.kwonlyargs
-    #                 + ([node.args.vararg] if node.args.vararg else [])
-    #                 + ([node.args.kwarg] if node.args.kwarg else [])
-    #             ):
-    #                 known_names.add(arg.arg)
-    #         elif isinstance(node, ast.Import):
-    #             for alias in node.names:
-    #                 known_names.add(alias.asname or alias.name.split(".")[0])
-    #         elif isinstance(node, ast.ImportFrom):
-    #             for alias in node.names:
-    #                 if alias.name != "*":
-    #                     known_names.add(alias.asname or alias.name)
-    #         elif isinstance(node, ast.ExceptHandler) and node.name:
-    #             known_names.add(node.name)
-    #         elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
-    #             known_names.add(node.id)
-    #         elif isinstance(node, (ast.comprehension,)):
-    #             for sub in ast.walk(node.target):
-    #                 if isinstance(sub, ast.Name):
-    #                     known_names.add(sub.id)
-
-    #     for node in ast.walk(tree):
-    #         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
-    #             if node.id not in known_names:
-    #                 ln = getattr(node, "lineno", None)
-    #                 col = getattr(node, "col_offset", None)
-    #                 end_col = getattr(node, "end_col_offset", None)
-    #                 if ln and col is not None and 1 <= ln <= len(lines):
-    #                     line_txt = lines[ln - 1]
-    #                     s_col = max(0, min(col, len(line_txt)))
-    #                     e_col = max(s_col + 1, min(end_col or (s_col + len(node.id)), len(line_txt)))
-    #                     spans.append((ln, s_col, e_col))
-
-    #     return spans
-    
     def _find_undefined_and_syntax_spans(self, source: str, lines: list[str]) -> list[tuple[int, int, int]]:
         spans: list[tuple[int, int, int]] = []
         try:
@@ -2498,8 +1519,7 @@ class PyLaghuIDE:
             else:
                 spans.append((err_line, min(col, len(line_txt)), min(max(col + 1, end_col), len(line_txt))))
             return spans
-    
-        # Pass 1: collect module-level definitions, imports, builtins, and keywords
+
         module_names: set[str] = set(BUILTIN_NAMES) | set(PYTHON_KEYWORDS)
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -2515,7 +1535,7 @@ class PyLaghuIDE:
                 module_names.add(node.id)
             elif isinstance(node, ast.ExceptHandler) and node.name:
                 module_names.add(node.name)
-    
+
         def _record_span(node: ast.AST) -> None:
             ln = getattr(node, "lineno", None)
             col = getattr(node, "col_offset", None)
@@ -2525,19 +1545,18 @@ class PyLaghuIDE:
                 s_col = max(0, min(col, len(line_txt)))
                 e_col = max(s_col + 1, min(end_col or (s_col + len(node.id)), len(line_txt)))
                 spans.append((ln, s_col, e_col))
-    
+
         def _collect_target_names(target: ast.AST, scope_names: set[str]) -> None:
             for sub in ast.walk(target):
                 if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del)):
                     scope_names.add(sub.id)
-    
+
         def _visit_block(stmts: list[ast.stmt], scopes: list[set[str]]) -> None:
             for stmt in stmts:
                 _visit_node(stmt, scopes)
-    
+
         def _visit_node(node: ast.AST, scopes: list[set[str]]) -> None:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                # Function name binds in current scope; defaults/decorators evaluate in outer scope
                 scopes[-1].add(node.name)
                 for dec in node.decorator_list:
                     _visit_node(dec, scopes)
@@ -2546,7 +1565,7 @@ class PyLaghuIDE:
                 for kw_default in node.args.kw_defaults:
                     if kw_default is not None:
                         _visit_node(kw_default, scopes)
-    
+
                 fn_scope: set[str] = set()
                 for arg in (
                     node.args.posonlyargs
@@ -2556,10 +1575,10 @@ class PyLaghuIDE:
                     + ([node.args.kwarg] if node.args.kwarg else [])
                 ):
                     fn_scope.add(arg.arg)
-    
+
                 _visit_block(node.body, scopes + [fn_scope])
                 return
-    
+
             if isinstance(node, ast.ClassDef):
                 scopes[-1].add(node.name)
                 for dec in node.decorator_list:
@@ -2568,8 +1587,7 @@ class PyLaghuIDE:
                     _visit_node(base, scopes)
                 for kw in node.keywords:
                     _visit_node(kw, scopes)
-    
-                # Class attributes stay in class_scope; methods only see outer scopes + module_names
+
                 class_scope: set[str] = set()
                 method_visible_scopes = scopes + [class_scope]
                 for stmt in node.body:
@@ -2578,28 +1596,27 @@ class PyLaghuIDE:
                     else:
                         _visit_node(stmt, method_visible_scopes)
                 return
-    
+
             if isinstance(node, ast.Global):
                 scopes[-1].update(node.names)
                 module_names.update(node.names)
                 return
-    
+
             if isinstance(node, ast.Nonlocal):
                 scopes[-1].update(node.names)
                 if len(scopes) > 1:
                     scopes[-2].update(node.names)
                 return
-    
+
             if isinstance(node, ast.NamedExpr):
                 _visit_node(node.value, scopes)
                 if isinstance(node.target, ast.Name):
                     scopes[-1].add(node.target.id)
                 return
-    
+
             if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
                 comp_scope: set[str] = set()
                 comp_scopes = scopes + [comp_scope]
-                # First generator iter is evaluated in outer scope
                 if node.generators:
                     _visit_node(node.generators[0].iter, scopes)
                     _collect_target_names(node.generators[0].target, comp_scope)
@@ -2612,7 +1629,7 @@ class PyLaghuIDE:
                             _visit_node(iff, comp_scopes)
                 _visit_node(node.elt, comp_scopes)
                 return
-    
+
             if isinstance(node, ast.DictComp):
                 comp_scope = set()
                 comp_scopes = scopes + [comp_scope]
@@ -2629,7 +1646,7 @@ class PyLaghuIDE:
                 _visit_node(node.key, comp_scopes)
                 _visit_node(node.value, comp_scopes)
                 return
-    
+
             if isinstance(node, ast.ExceptHandler):
                 handler_scope = set(scopes[-1])
                 if node.name:
@@ -2638,20 +1655,20 @@ class PyLaghuIDE:
                     _visit_node(node.type, scopes)
                 _visit_block(node.body, scopes[:-1] + [handler_scope])
                 return
-    
+
             if isinstance(node, (ast.MatchAs, ast.MatchStar)):
                 if node.name:
                     scopes[-1].add(node.name)
                 if getattr(node, "pattern", None) is not None:
                     _visit_node(node.pattern, scopes)
                 return
-    
+
             if isinstance(node, ast.Assign):
                 _visit_node(node.value, scopes)
                 for target in node.targets:
                     _collect_target_names(target, scopes[-1])
                 return
-    
+
             if isinstance(node, ast.AnnAssign):
                 if node.value is not None:
                     _visit_node(node.value, scopes)
@@ -2659,19 +1676,19 @@ class PyLaghuIDE:
                     _visit_node(node.annotation, scopes)
                 _collect_target_names(node.target, scopes[-1])
                 return
-    
+
             if isinstance(node, ast.AugAssign):
                 _visit_node(node.value, scopes)
                 _collect_target_names(node.target, scopes[-1])
                 return
-    
+
             if isinstance(node, (ast.For, ast.AsyncFor)):
                 _visit_node(node.iter, scopes)
                 _collect_target_names(node.target, scopes[-1])
                 _visit_block(node.body, scopes)
                 _visit_block(node.orelse, scopes)
                 return
-    
+
             if isinstance(node, (ast.With, ast.AsyncWith)):
                 for item in node.items:
                     _visit_node(item.context_expr, scopes)
@@ -2679,7 +1696,7 @@ class PyLaghuIDE:
                         _collect_target_names(item.optional_vars, scopes[-1])
                 _visit_block(node.body, scopes)
                 return
-    
+
             if isinstance(node, ast.Name):
                 if isinstance(node.ctx, (ast.Store, ast.Del)):
                     scopes[-1].add(node.id)
@@ -2688,10 +1705,10 @@ class PyLaghuIDE:
                     if not in_scope:
                         _record_span(node)
                 return
-    
+
             for child in ast.iter_child_nodes(node):
                 _visit_node(child, scopes)
-    
+
         _visit_block(tree.body, [set()])
         return spans
 
@@ -2859,7 +1876,7 @@ class PyLaghuIDE:
                 self.editor.tag_add("step_highlight", f"{self._step_line}.0", f"{self._step_line}.end")
         self.editor.tag_raise("sel")
 
-    # --- Dot-Autocomplete After Import ---
+    # --- Autocomplete: Dot-Autocomplete + Previously Written Identifier Autocomplete ---
     def _extract_imports_from_source(self, source: str) -> dict[str, str]:
         mapping: dict[str, str] = {}
         try:
@@ -2899,6 +1916,38 @@ class PyLaghuIDE:
                     local_name = alias.asname or alias.name
                     mapping[local_name] = f"{prefix}.{alias.name}" if not node.level else alias.name
         return mapping
+    
+    def _resolve_dot_candidates(self, chain: str, import_hint: str, source: str) -> list[str]:
+        target = import_hint or chain
+        candidates: set[str] = set()
+
+        # 1. Try importing module/submodule chain (e.g. "os" or "os.path")
+        parts = target.split(".")
+        obj = None
+        for i in range(len(parts), 0, -1):
+            mod_name = ".".join(parts[:i])
+            try:
+                obj = importlib.import_module(mod_name)
+                for attr in parts[i:]:
+                    obj = getattr(obj, attr)
+                break
+            except Exception:
+                obj = None
+
+        if obj is not None:
+            candidates.update(name for name in dir(obj) if not name.startswith("__"))
+
+        # 2. Fallback: attributes seen in the current buffer for this chain/root
+        root_name = chain.split(".")[0]
+        candidates.update(
+            re.findall(rf"\b{re.escape(chain)}\.([A-Za-z_][A-Za-z0-9_]*)", source)
+        )
+        if not candidates:
+            candidates.update(
+                re.findall(rf"\b{re.escape(root_name)}\.([A-Za-z_][A-Za-z0-9_]*)", source)
+            )
+
+        return sorted(candidates)
 
     def _get_dot_context(self) -> tuple[str, str, str, str] | None:
         line_no = self._get_cursor_line()
@@ -2923,10 +1972,68 @@ class PyLaghuIDE:
         if root_name in imports:
             imported_target = imports[root_name]
             import_hint = ".".join([imported_target, *parts[1:]]) if len(parts) > 1 else imported_target
+        elif re.search(rf"^\s*import\s+.*\b{re.escape(root_name)}\b", source, re.M):
+            import_hint = chain
 
         dot_col = col_no - len(prefix) - 1
         dot_index = f"{line_no}.{max(dot_col, 0)}"
         return chain, import_hint, prefix, dot_index
+    
+    def _get_identifier_context(self) -> tuple[str, str] | None:
+        line_no = self._get_cursor_line()
+        col_no = int(self.editor.index(tk.INSERT).split(".")[1])
+        line_text = self.editor.get(f"{line_no}.0", f"{line_no}.{col_no}")
+        if not line_text or re.search(r"[A-Za-z_]\w*\.[A-Za-z_]\w*$", line_text):
+            return None
+        m = re.search(r"([A-Za-z_]\w*)$", line_text)
+        if not m:
+            return None
+        prefix = m.group(1)
+        if len(prefix) < 1:  # change to 2 if you want less noise
+            return None
+        return prefix, f"{line_no}.{col_no - len(prefix)}"
+    
+    def _collect_script_symbols(self, prefix: str) -> list[dict]:
+        source = self.editor.get("1.0", "end-1c")
+        symbols: dict[str, dict] = {}
+
+        def add(name: str, kind: str, suffix: str = "") -> None:
+            if not name or not name.isidentifier() or name == prefix:
+                return
+            if prefix and not name.startswith(prefix):
+                return
+            symbols.setdefault(name, {"name": name, "kind": kind, "suffix": suffix})
+
+        try:
+            tree = ast.parse(source)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    add(node.name, "func", "()")
+                    for a in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs):
+                        add(a.arg, "var")
+                elif isinstance(node, ast.ClassDef):
+                    add(node.name, "class", "()")
+                elif isinstance(node, ast.Import):
+                    for alias in node.names:
+                        add(alias.asname or alias.name.split(".")[0], "module")
+                elif isinstance(node, ast.ImportFrom):
+                    for alias in node.names:
+                        if alias.name != "*":
+                            add(alias.asname or alias.name, "module")
+                elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                    add(node.id, "var")
+        except SyntaxError:
+            for name in re.findall(r"\b([A-Za-z_]\w*)\b", source):
+                add(name, "var")
+
+        for kw in PYTHON_KEYWORDS:
+            add(kw, "keyword")
+
+        priority = {"var": 0, "func": 1, "class": 2, "module": 3, "keyword": 4}
+        return sorted(
+            symbols.values(),
+            key=lambda x: (priority.get(x["kind"], 9), x["name"].lower()),
+        )[:60]
 
     def _close_autocomplete(self) -> None:
         if self._ac_popup is not None:
@@ -2937,9 +2044,11 @@ class PyLaghuIDE:
         self._ac_popup = None
         self._ac_listbox = None
         self._ac_items = []
+        self._ac_mode = "dot"
         self._ac_target_expr = ""
         self._ac_import_module = ""
         self._ac_prefix = ""
+        self._ac_start_index = ""
         self._ac_dot_index = ""
 
     def _check_autocomplete_focus(self) -> None:
@@ -2952,41 +2061,12 @@ class PyLaghuIDE:
         if focused != self.editor:
             self._close_autocomplete()
 
-    def _show_autocomplete_for_dot(self) -> None:
-        ctx = self._get_dot_context()
-        if ctx is None:
-            self._close_autocomplete()
-            return
-
-        target_expr, import_hint, prefix, dot_index = ctx
-        self._ac_target_expr = target_expr
-        self._ac_import_module = import_hint
-        self._ac_prefix = prefix
-        self._ac_dot_index = dot_index
-
-        res = self._send_session_msg(
-            {
-                "cmd": "complete",
-                "target": target_expr,
-                "import_module": import_hint,
-                "prefix": prefix,
-                "include_private": prefix.startswith("_"),
-            },
-            timeout=5.0,
-        )
-        items = res.get("items", []) if res.get("ok") else []
-        if not items:
-            self._close_autocomplete()
-            return
-
+    def _open_autocomplete_popup(self, items: list[dict], anchor_index: str) -> None:
         t = self.theme
         self._ac_items = items
-        bbox = self.editor.bbox(f"{dot_index}+1c")
-        if not bbox:
-            bbox = self.editor.bbox(tk.INSERT)
+        bbox = self.editor.bbox(anchor_index) or self.editor.bbox(tk.INSERT)
         if not bbox:
             return
-
         x_rel, y_rel, _w, h = bbox
         x_abs = self.editor.winfo_rootx() + x_rel
         y_abs = self.editor.winfo_rooty() + y_rel + h + 2
@@ -2996,7 +2076,6 @@ class PyLaghuIDE:
             popup.wm_overrideredirect(True)
             popup.attributes("-topmost", True)
             popup.configure(bg=t["border_hairline"])
-
             lb = tk.Listbox(
                 popup,
                 font=("Consolas", 10),
@@ -3018,7 +2097,6 @@ class PyLaghuIDE:
             lb.bind("<Return>", lambda _e: self._accept_autocomplete())
             lb.bind("<Tab>", lambda _e: self._accept_autocomplete())
             lb.bind("<Escape>", lambda _e: (self._close_autocomplete(), "break"))
-
             self._ac_popup = popup
             self._ac_listbox = lb
         else:
@@ -3026,45 +2104,148 @@ class PyLaghuIDE:
 
         self._ac_listbox.delete(0, tk.END)
         for item in items:
-            label = f"{item['name']}{item.get('suffix', '')}"
-            self._ac_listbox.insert(tk.END, label)
-        self._ac_listbox.selection_clear(0, tk.END)
+            self._ac_listbox.insert(tk.END, f"{item['name']}{item.get('suffix', '')}")
         self._ac_listbox.selection_set(0)
         self._ac_listbox.activate(0)
-
         self._ac_popup.geometry(f"+{x_abs}+{y_abs}")
+    
+    def _local_dot_completions(
+        self,
+        target_expr: str,
+        import_hint: str,
+        prefix: str,
+    ) -> list[dict]:
+        source = self.editor.get("1.0", "end-1c")
+        root = target_expr.split(".")[0]
+        mod_target = import_hint or target_expr
+
+        if not import_hint and re.search(rf"^\s*import\s+.*\b{re.escape(root)}\b", source, re.M):
+            mod_target = target_expr
+
+        parts = mod_target.split(".")
+        obj = None
+        for i in range(len(parts), 0, -1):
+            try:
+                obj = importlib.import_module(".".join(parts[:i]))
+                for attr in parts[i:]:
+                    obj = getattr(obj, attr)
+                break
+            except Exception:
+                obj = None
+
+        include_private = prefix.startswith("_")
+        entries: dict[str, dict] = {}
+
+        def add(name: str, kind: str = "attr", suffix: str = "") -> None:
+            if not name or not name.isidentifier():
+                return
+            if not include_private and name.startswith("_"):
+                return
+            if prefix and not name.startswith(prefix):
+                return
+            entries.setdefault(name, {"name": name, "kind": kind, "suffix": suffix})
+
+        if obj is not None:
+            for attr in dir(obj):
+                if not include_private and attr.startswith("_"):
+                    continue
+                kind, suffix = "attr", ""
+                try:
+                    val = getattr(obj, attr)
+                    if callable(val):
+                        kind, suffix = "func", "()"
+                except Exception:
+                    pass
+                add(attr, kind=kind, suffix=suffix)
+
+        try:
+            tree = ast.parse(source)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef) and node.name in {root, parts[-1]}:
+                    for item in node.body:
+                        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            add(item.name, kind="func", suffix="()")
+        except SyntaxError:
+            pass
+
+        for attr in re.findall(rf"\b{re.escape(target_expr)}\.([A-Za-z_]\w*)", source):
+            add(attr, kind="attr", suffix="")
+
+        priority = {"func": 0, "class": 1, "module": 2, "attr": 3}
+        return sorted(
+            entries.values(),
+            key=lambda x: (priority.get(x["kind"], 9), x["name"].lower()),
+        )[:80]
+    
+    
+    def _show_autocomplete_for_dot(self) -> None:
+        ctx = self._get_dot_context()
+        if ctx is None:
+            self._close_autocomplete()
+            return
+        target_expr, import_hint, prefix, dot_index = ctx
+        items: list[dict] = []
+        if self.repo_root and self.selected_python.is_file():
+            res = self._send_session_msg(
+                {
+                    "cmd": "complete",
+                    "target": target_expr,
+                    "import_module": import_hint,
+                    "prefix": prefix,
+                    "include_private": prefix.startswith("_"),
+                },
+                timeout=2.0,
+            )
+            if res.get("ok") and isinstance(res.get("items"), list):
+                items = [x for x in res["items"] if isinstance(x, dict) and "name" in x]
+        if not items:
+            items = self._local_dot_completions(target_expr, import_hint, prefix)
+        if not items:
+            self._close_autocomplete()
+            return
+
+        self._ac_mode = "dot"
+        self._ac_dot_index = dot_index
+        self._ac_replace_start = self.editor.index(f"{dot_index}+1c")
+        self._open_autocomplete_popup(items, self._ac_replace_start)
+        
+
+    def _show_autocomplete_for_identifier(self) -> None:
+        ctx = self._get_identifier_context()
+        if ctx is None:
+            self._close_autocomplete()
+            return
+        prefix, start_index = ctx
+        items = self._collect_script_symbols(prefix)
+        if not items:
+            self._close_autocomplete()
+            return
+        self._ac_mode = "ident"
+        self._ac_replace_start = self.editor.index(start_index)
+        self._open_autocomplete_popup(items, self._ac_replace_start)
 
     def _accept_autocomplete(self) -> str:
-        if (
-            self._ac_listbox is None
-            or not self._ac_items
-            or not self._ac_dot_index
-        ):
+        if self._ac_listbox is None or not self._ac_items or not self._ac_replace_start:
             self._close_autocomplete()
             return "break"
-
         sel = self._ac_listbox.curselection()
         idx = sel[0] if sel else 0
-        if idx < 0 or idx >= len(self._ac_items):
-            idx = 0
-
         chosen_name = str(self._ac_items[idx].get("name", ""))
         if not chosen_name:
             self._close_autocomplete()
             return "break"
-
-        insert_start = self.editor.index(f"{self._ac_dot_index}+1c")
+        start = self._ac_replace_start
         cursor_now = self.editor.index(tk.INSERT)
-        if self.editor.compare(cursor_now, ">=", insert_start):
-            self.editor.delete(insert_start, cursor_now)
-        self.editor.insert(insert_start, chosen_name)
-        self.editor.mark_set(tk.INSERT, f"{insert_start}+{len(chosen_name)}c")
+        if self.editor.compare(cursor_now, ">=", start):
+            self.editor.delete(start, cursor_now)
+        self.editor.insert(start, chosen_name)
+        self.editor.mark_set(tk.INSERT, f"{start}+{len(chosen_name)}c")
         self.editor.see(tk.INSERT)
         self._close_autocomplete()
         self._on_cursor_moved()
         self._schedule_syntax_highlighting(delay_ms=10)
         return "break"
-    
+
     def _on_editor_key_press(self, event: tk.Event) -> str | None:
         if self._ac_popup is not None and self._ac_popup.winfo_exists() and self._ac_listbox is not None:
             if event.keysym == "Escape":
@@ -3129,7 +2310,6 @@ class PyLaghuIDE:
             return "break"
 
         if ch in AUTO_CLOSE_PAIRS:
-            # Avoid auto-closing apostrophe in contractions like don't
             if ch == "'" and prev_char.isalnum():
                 return None
             closer = AUTO_CLOSE_PAIRS[ch]
@@ -3147,15 +2327,18 @@ class PyLaghuIDE:
             self._schedule_syntax_highlighting(delay_ms=20)
             return "break"
 
-        return None
-
+        return None    
+    
     def _on_editor_key_release(self, event: tk.Event) -> None:
         self._on_cursor_moved()
         self._sync_line_numbers()
         self._schedule_syntax_highlighting()
+        if event.state & 0x4 or event.state & 0x100000:
+            return
         if event.char == ".":
             self._show_autocomplete_for_dot()
-        elif self._ac_popup is not None and self._ac_popup.winfo_exists():
+            return
+        if self._ac_popup is not None and self._ac_popup.winfo_exists():
             if event.keysym in {
                 "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R",
                 "Up", "Down", "Return", "KP_Enter", "Tab", "Escape",
@@ -3164,11 +2347,56 @@ class PyLaghuIDE:
             if event.keysym in {"space", "parenleft", "parenright", "bracketleft", "bracketright", "comma", "colon", "equal"}:
                 self._close_autocomplete()
                 return
-            self._show_autocomplete_for_dot()
+            if self._ac_mode == "dot":
+                self._show_autocomplete_for_dot()
+            else:
+                self._show_autocomplete_for_identifier()
+            return
+        if event.char and (event.char.isalnum() or event.char == "_"):
+            self._show_autocomplete_for_identifier()
 
     def _on_editor_click(self, _event=None) -> None:
         self._close_autocomplete()
         self._on_cursor_moved()
+
+    def _on_editor_double_click(self, event: tk.Event) -> str:
+        """Select strictly the identifier, number, or inner string under the cursor."""
+        self._close_autocomplete()
+        idx = self.editor.index(f"@{event.x},{event.y}")
+        line_no, col_str = idx.split(".")
+        col = int(col_str)
+        line_text = self.editor.get(f"{line_no}.0", f"{line_no}.end")
+        if not line_text:
+            return "break"
+
+        # 1. Identifier / keyword / function / variable name
+        if col < len(line_text) and (line_text[col].isalnum() or line_text[col] == "_"):
+            left = col
+            while left > 0 and (line_text[left - 1].isalnum() or line_text[left - 1] == "_"):
+                left -= 1
+            right = col
+            while right < len(line_text) and (line_text[right].isalnum() or line_text[right] == "_"):
+                right += 1
+        # 2. Inner string content if double-clicking inside quotes
+        elif col < len(line_text) and line_text[col] not in {'"', "'"}:
+            left_q = max(line_text.rfind('"', 0, col), line_text.rfind("'", 0, col))
+            if left_q != -1:
+                quote = line_text[left_q]
+                right_q = line_text.find(quote, col)
+                if right_q != -1:
+                    left, right = left_q + 1, right_q
+                else:
+                    left, right = col, min(col + 1, len(line_text))
+            else:
+                left, right = col, min(col + 1, len(line_text))
+        else:
+            left, right = col, min(col + 1, len(line_text))
+
+        self.editor.tag_remove("sel", "1.0", tk.END)
+        self.editor.tag_add("sel", f"{line_no}.{left}", f"{line_no}.{right}")
+        self.editor.mark_set(tk.INSERT, f"{line_no}.{right}")
+        self._on_cursor_moved()
+        return "break"
 
     def _handle_ctrl_enter(self) -> str:
         self._close_autocomplete()
@@ -3215,132 +2443,7 @@ class PyLaghuIDE:
             self._step_line = cursor_line
         self._update_cursor_status()
         self._highlight_active_cell()
-
-    def _active_venv_root(self) -> Path | None:
-        parent = self.selected_python.parent
-        if parent.name in {"bin", "Scripts"}:
-            candidate = parent.parent
-            if (candidate / "pyvenv.cfg").is_file() or (candidate / "conda-meta").is_dir():
-                return candidate
-        return None
-
-    def _update_env_label(self) -> None:
-        venv_root = self._active_venv_root()
-        if venv_root:
-            outside = bool(self.repo_root and not venv_root.is_relative_to(self.repo_root))
-            tag = f"external venv: {venv_root.name}" if outside else f"venv ({venv_root.name})"
-        else:
-            tag = "system/PyLaghu python"
-        self.env_label.config(text=f"Interpreter [{tag}]: {self.selected_python}")
-
-    def _set_selected_python(self, python_exe: Path, persist: bool = True) -> None:
-        self.selected_python = python_exe.resolve()
-        self._update_env_label()
-        self._stop_session()
-        if persist and self.repo_root:
-            save_venv_for_repo(self.repo_root, self.selected_python)
-
-    def detect_repo_venv(self, prefer_saved: bool = False) -> None:
-        if not self.repo_root:
-            self._set_selected_python(Path(sys.executable), persist=False)
-            return
-
-        if prefer_saved:
-            saved_map = load_saved_venvs()
-            saved_exe = saved_map.get(str(self.repo_root.resolve()))
-            if saved_exe:
-                candidate = Path(saved_exe)
-                if candidate.is_file():
-                    self._set_selected_python(candidate, persist=False)
-                    return
-
-        for name in CANDIDATE_VENV_NAMES:
-            py_exe = venv_python_path(self.repo_root / name)
-            if py_exe:
-                self._set_selected_python(py_exe, persist=False)
-                return
-
-        self._set_selected_python(Path(sys.executable), persist=False)
-
-    def choose_venv_folder_dialog(self) -> None:
-        initial_dir = str(self.repo_root.parent) if self.repo_root else None
-        selected_dir = filedialog.askdirectory(
-            title="Select Virtual Environment Folder (inside or outside folder)",
-            initialdir=initial_dir,
-        )
-        if not selected_dir:
-            return
-
-        venv_path = Path(selected_dir)
-        py_exe = venv_python_path(venv_path)
-        if not py_exe:
-            messagebox.showwarning(
-                "Python Not Found in Folder",
-                f"Could not find a Python executable in:\n{venv_path}\n\n"
-                "Expected Scripts/python.exe (Windows) or bin/python3 (macOS/Linux).\n"
-                "Use 'Choose Python' to select the executable directly.",
-            )
-            return
-
-        self._set_selected_python(py_exe, persist=True)
-
-    def choose_python_dialog(self) -> None:
-        initial_dir = str(self.repo_root.parent) if self.repo_root else None
-        selected = filedialog.askopenfilename(
-            title="Select Python Interpreter (venv or system)",
-            initialdir=initial_dir,
-            filetypes=[("Python executable", "python*;python*.exe"), ("All files", "*.*")],
-        )
-        if selected:
-            self._set_selected_python(Path(selected), persist=True)
-
-    def create_repo_venv(self) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-        if self._creating_venv:
-            return
-
-        target_venv = self.repo_root / ".venv"
-        if target_venv.exists():
-            messagebox.showinfo("Already Exists", f"{target_venv} already exists. Detecting interpreter...")
-            self.detect_repo_venv(prefer_saved=False)
-            return
-
-        self._creating_venv = True
-        self.create_venv_btn.config(state=tk.DISABLED)
-        self.write_output(f"Creating virtual environment at {target_venv}...\n")
-
-        def worker() -> None:
-            try:
-                proc = subprocess.run(
-                    [sys.executable, "-m", "venv", str(target_venv)],
-                    cwd=str(self.repo_root),
-                    capture_output=True,
-                    text=True,
-                    **_hidden_subprocess_kwargs(),
-                )
-            except OSError as exc:
-                err = str(exc)
-                self.root.after(0, lambda: self._finish_create_venv(False, err, target_venv))
-                return
-
-            detail = proc.stdout + (f"\n--- STDERR ---\n{proc.stderr}" if proc.stderr else "")
-            self.root.after(0, lambda: self._finish_create_venv(proc.returncode == 0, detail, target_venv))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _finish_create_venv(self, ok: bool, detail: str, target_venv: Path) -> None:
-        self._creating_venv = False
-        self.create_venv_btn.config(state=tk.NORMAL)
-        if ok:
-            if self.repo_root:
-                self._refresh_repo_tree(force_snapshot=True)
-            self.detect_repo_venv(prefer_saved=False)
-            self.write_output(f"Virtual environment ready at {target_venv}\n{detail}".strip())
-        else:
-            self.write_output(f"Failed to create virtual environment:\n{detail}")
-
+        
     def clear_output(self) -> None:
         self.clear_eval_output()
 
@@ -3381,14 +2484,15 @@ class PyLaghuIDE:
             child.destroy()
 
         for path, state in self.open_tabs.items():
+            tab_label = str(state.get("label") or path.name)
             tab_frame = tk.Frame(self.tab_bar, bg=t["subtle_bg"])
             tab_frame.pack(side=tk.LEFT, padx=(0, 2), pady=2)
 
             is_active = path == self.current_path
-            star = " *" if state["dirty"] else ""
+            star = " *" if state.get("dirty") else ""
             btn = tk.Button(
                 tab_frame,
-                text=f"{path.name}{star}",
+                text=f"{tab_label}{star}",
                 bg=t["panel_bg"] if is_active else t["subtle_bg"],
                 fg=t["text_primary"] if is_active else t["text_muted"],
                 activebackground=t["panel_bg"],
@@ -3455,19 +2559,20 @@ class PyLaghuIDE:
     def close_tab(self, path: Path) -> None:
         if path not in self.open_tabs:
             return
+        state = self.open_tabs[path]
         self._close_autocomplete()
         if path == self.current_path:
             self._sync_current_buffer()
 
-        if self.open_tabs[path]["dirty"]:
+        if state.get("dirty") and not state.get("virtual"):
             choice = messagebox.askyesnocancel(
                 "Unsaved Changes",
                 f"Save changes to {path.name} before closing?",
             )
             if choice is None:
                 return
-            if choice:
-                self._write_path(path, self.open_tabs[path]["content"])
+            if choice and not state.get("virtual"):
+                self._write_path(path, state["content"])
 
         del self.open_tabs[path]
         if self.current_path == path:
@@ -3494,7 +2599,7 @@ class PyLaghuIDE:
             self.open_tabs[path] = {"content": content, "dirty": False}
         self.switch_to_file(path)
 
-    def _populate_tree(self, parent_id: str, folder: Path) -> None:
+    def _populate_tree(self, parent_id: str, folder: Path, expanded_paths: set[Path] | None = None) -> None:
         self.tree.delete(*self.tree.get_children(parent_id))
         try:
             entries = sorted(folder.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
@@ -3504,86 +2609,12 @@ class PyLaghuIDE:
         for entry in entries:
             if entry.name in SKIP_DIRS:
                 continue
-            node_id = self.tree.insert(parent_id, "end", text=entry.name, values=[str(entry)])
+            resolved = entry.resolve()
+            is_open = bool(expanded_paths and resolved in expanded_paths)
+            node_id = self.tree.insert(parent_id, "end", text=entry.name, values=[str(entry)], open=is_open)
             if entry.is_dir():
-                self._populate_tree(node_id, entry)
-
-    def load_repo(self, folder: Path) -> None:
-        self._close_autocomplete()
-        self._stop_session()
-        self.stop_running_file()
-        self.repo_root = folder.resolve()
-        self.root.title(f"PyLaghu — {self.repo_root.name}")
-        self.repo_label.config(text=f"Folder: {self.repo_root}")
-        self.tree.delete(*self.tree.get_children())
-        self.search_results.delete(0, tk.END)
-        self._search_matches.clear()
-        self.var_tree.delete(*self.var_tree.get_children())
-        self.open_tabs.clear()
-        self.current_path = None
-        self._step_line = 1
-        self._step_file = None
-        self.editor.delete("1.0", tk.END)
-        self._sync_line_numbers()
-        self._render_tabs()
-        self._refresh_repo_tree(force_snapshot=True)
-        self.detect_repo_venv(prefer_saved=True)
-
-    def open_repo_dialog(self) -> None:
-        selected = filedialog.askdirectory(title="Select Project Folder")
-        if selected:
-            self.load_repo(Path(selected))
-
-    def create_project_dialog(self) -> None:
-        base_dir_str = filedialog.askdirectory(
-            title="Select Parent Folder for New Project",
-            initialdir=str(self.repo_root.parent) if self.repo_root else None,
-        )
-        if not base_dir_str:
-            return
-
-        project_name = simpledialog.askstring(
-            "New Project",
-            "Enter new project folder name:",
-            initialvalue="my_project",
-            parent=self.root,
-        )
-        if not project_name:
-            return
-
-        cleaned = project_name.strip().replace("\\", "/")
-        if not cleaned or "/" in cleaned or cleaned in {".", ".."}:
-            messagebox.showwarning("Invalid Project Name", "Enter a valid single folder name.")
-            return
-
-        project_dir = (Path(base_dir_str) / cleaned).resolve()
-        if project_dir.exists():
-            if not project_dir.is_dir():
-                messagebox.showerror("Name Conflict", f"A file already exists at:\n{project_dir}")
-                return
-            open_existing = messagebox.askyesno(
-                "Folder Already Exists",
-                f"'{project_dir.name}' already exists. Open it as the project folder?",
-            )
-            if open_existing:
-                self.load_repo(project_dir)
-            return
-
-        try:
-            project_dir.mkdir(parents=True, exist_ok=False)
-            starter_file = project_dir / "main.py"
-            starter_file.write_text(
-                '"""Starter script for PyLaghu project."""\n\n\ndef main() -> None:\n    print("Hello from PyLaghu!")\n\n\nif __name__ == "__main__":\n    main()\n',
-                encoding="utf-8",
-            )
-        except OSError as exc:
-            messagebox.showerror("Create Project Error", f"Could not create project:\n{exc}")
-            return
-
-        self.load_repo(project_dir)
-        self.open_file_in_tab(starter_file)
-        self.editor.focus_set()
-
+                self._populate_tree(node_id, entry, expanded_paths=expanded_paths)
+                
     def _on_tree_double_click(self, _event=None) -> None:
         sel = self.tree.selection()
         if not sel:
@@ -3593,31 +2624,7 @@ class PyLaghuIDE:
             target = Path(values[0])
             if target.is_file():
                 self.open_file_in_tab(target)
-
-    def _write_path(self, path: Path, content: str) -> bool:
-        try:
-            path.write_text(content, encoding="utf-8")
-            self.open_tabs[path]["dirty"] = False
-            self._repo_snapshot = self._build_repo_snapshot()
-            return True
-        except OSError as exc:
-            messagebox.showerror("Save Error", f"Could not save {path.name}:\n{exc}")
-            return False
-
-    def save_current_file(self) -> None:
-        if not self.current_path or self.current_path not in self.open_tabs:
-            return
-        self._sync_current_buffer()
-        self._write_path(self.current_path, self.open_tabs[self.current_path]["content"])
-        self._render_tabs()
-
-    def save_all_dirty(self) -> None:
-        self._sync_current_buffer()
-        for path, state in list(self.open_tabs.items()):
-            if state["dirty"]:
-                self._write_path(path, state["content"])
-        self._render_tabs()
-
+    
     def search_in_repo(self) -> None:
         self.search_results.delete(0, tk.END)
         self._search_matches.clear()
@@ -3662,332 +2669,12 @@ class PyLaghuIDE:
         if idx < len(self._search_matches):
             self.open_file_in_tab(self._search_matches[idx])
 
-    # --- Variable Explorer & Table Viewer ---
-    def _send_session_msg(self, payload: dict, timeout: float = 15.0) -> dict:
-        proc = self._ensure_session()
-        if not proc or not proc.stdin or not proc.stdout:
-            return {"ok": False, "error": "Session process unavailable."}
-
-        raw_payload = json.dumps(payload)
-        result_box: dict = {"ok": False, "error": "Timed out."}
-        done = threading.Event()
-
-        def reader() -> None:
-            try:
-                proc.stdin.write(raw_payload + "\n")
-                proc.stdin.flush()
-                line = proc.stdout.readline()
-                if line:
-                    parsed = json.loads(line)
-                    result_box.clear()
-                    result_box.update(parsed)
-                else:
-                    err_out = proc.stderr.read() if proc.stderr else ""
-                    result_box["error"] = f"Session exited unexpectedly.\n{err_out}".strip()
-            except Exception as exc:
-                result_box["error"] = f"Session communication error: {exc}"
-            finally:
-                done.set()
-
-        t = threading.Thread(target=reader, daemon=True)
-        t.start()
-        if not done.wait(timeout=timeout):
-            self._stop_session()
-            return {"ok": False, "error": f"Execution timed out after {timeout}s."}
-        return result_box
-
-    def refresh_session_vars(self) -> None:
-        self.var_tree.delete(*self.var_tree.get_children())
-        if not self.repo_root:
-            return
-
-        res = self._send_session_msg({"cmd": "vars"}, timeout=5.0)
-        if not res.get("ok"):
-            return
-
-        for item in res.get("vars", []):
-            self.var_tree.insert(
-                "",
-                "end",
-                values=(
-                    item.get("name", ""),
-                    item.get("type", ""),
-                    item.get("size", ""),
-                    item.get("value", ""),
-                ),
-            )
-
-    def inspect_explorer_expr(self, expr_override: str | None = None) -> None:
-        expr = (expr_override if expr_override is not None else self.explorer_var.get()).strip()
-        if not expr:
-            return
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        res = self._send_session_msg({"cmd": "inspect", "expr": expr}, timeout=10.0)
-        header = f"[Explorer: {expr}]"
-        if res.get("error"):
-            self.append_output(f"{header}\n--- ERROR ---\n{res['error'].rstrip()}")
-        else:
-            out = (res.get("output") or "").rstrip()
-            self.append_output(f"{header}\n{out}" if out else header)
-
-    def open_explorer_table_from_input(self) -> None:
-        expr = self.explorer_var.get().strip()
-        if expr:
-            self.open_table_viewer(expr)
-
-    def open_table_viewer(self, expr: str) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-
-        res = self._send_session_msg({"cmd": "table", "expr": expr, "max_rows": 500}, timeout=10.0)
-        if not res.get("ok") or not res.get("table"):
-            err = res.get("error") or "Could not build table view."
-            messagebox.showerror("Table Viewer Error", err)
-            return
-
-        t = self.theme
-        table = res["table"]
-        columns = table["columns"]
-        rows = table["rows"]
-
-        win = tk.Toplevel(self.root)
-        win.title(f"{expr} — {table['title']}")
-        win.geometry("880x500")
-        win.configure(bg=t["surface_bg"])
-
-        top = tk.Frame(win, bg=t["surface_bg"])
-        top.pack(fill=tk.X, padx=8, pady=6)
-        tk.Label(
-            top,
-            text=f"Expression: {expr}   |   {table['title']} (showing up to 500 rows)",
-            anchor="w",
-            bg=t["surface_bg"],
-            fg=t["text_primary"],
-        ).pack(side=tk.LEFT)
-        self._make_flat_button(top, "Refresh", lambda: [win.destroy(), self.open_table_viewer(expr)]).pack(
-            side=tk.RIGHT
-        )
-
-        container = tk.Frame(win, bg=t["panel_bg"])
-        container.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
-
-        tv = ttk.Treeview(container, columns=columns, show="headings")
-        for col in columns:
-            tv.heading(col, text=col)
-            tv.column(col, width=120, anchor="w")
-
-        for r in rows:
-            tv.insert("", "end", values=r)
-
-        ysb = ttk.Scrollbar(container, orient="vertical", command=tv.yview)
-        xsb = ttk.Scrollbar(container, orient="horizontal", command=tv.xview)
-        tv.configure(yscrollcommand=ysb.set, xscrollcommand=xsb.set)
-
-        tv.grid(row=0, column=0, sticky="nsew")
-        ysb.grid(row=0, column=1, sticky="ns")
-        xsb.grid(row=1, column=0, sticky="ew")
-        container.rowconfigure(0, weight=1)
-        container.columnconfigure(0, weight=1)
-
-    def _on_var_tree_double_click(self, _event=None) -> None:
-        sel = self.var_tree.selection()
-        if not sel:
-            return
-        vals = self.var_tree.item(sel[0], "values")
-        if vals:
-            varname = str(vals[0])
-            self.explorer_var.set(varname)
-            self.open_table_viewer(varname)
-
-    # --- Help / Object Inspector (Ctrl+I) ---
-    def _symbol_at_cursor(self) -> str:
-        line_no = self._get_cursor_line()
-        col_no = int(self.editor.index(tk.INSERT).split(".")[1])
-        line_text = self.editor.get(f"{line_no}.0", f"{line_no}.end")
-        if not line_text:
-            return ""
-        left = col_no
-        while left > 0 and (line_text[left - 1].isalnum() or line_text[left - 1] in {"_", "."}):
-            left -= 1
-        right = col_no
-        while right < len(line_text) and (line_text[right].isalnum() or line_text[right] in {"_", "."}):
-            right += 1
-        return line_text[left:right].strip(".")
-
-    def inspect_symbol_at_cursor(self) -> None:
-        sym = self._symbol_at_cursor()
-        if not sym:
-            messagebox.showinfo("Object Inspector", "Place the cursor on a variable, function, or class name first.")
-            return
-        self.doc_symbol_var.set(sym)
-        self.lookup_doc_symbol(sym)
-
-    def lookup_doc_symbol(self, symbol: str) -> None:
-        symbol = symbol.strip()
-        if not symbol:
-            return
-        res = self._send_session_msg({"cmd": "doc", "symbol": symbol}, timeout=5.0)
-        doc_text = res.get("doc", "No documentation returned.")
-        self.help_text.config(state=tk.NORMAL)
-        self.help_text.delete("1.0", tk.END)
-        self.help_text.insert("1.0", doc_text)
-        self.help_text.config(state=tk.DISABLED)
-        self.right_notebook.select(self.help_tab)
-
-    # --- Python Console (Eval) Tab (REPL) ---
-    def _on_repl_history_up(self, _event=None) -> str:
-        if not self._console_history:
-            return "break"
-        if self._console_history_idx == -1:
-            self._console_history_idx = len(self._console_history) - 1
-        elif self._console_history_idx > 0:
-            self._console_history_idx -= 1
-        self.repl_var.set(self._console_history[self._console_history_idx])
-        self.repl_entry.icursor(tk.END)
-        return "break"
-
-    def _on_repl_history_down(self, _event=None) -> str:
-        if not self._console_history or self._console_history_idx == -1:
-            return "break"
-        if self._console_history_idx < len(self._console_history) - 1:
-            self._console_history_idx += 1
-            self.repl_var.set(self._console_history[self._console_history_idx])
-        else:
-            self._console_history_idx = -1
-            self.repl_var.set("")
-        self.repl_entry.icursor(tk.END)
-        return "break"
-
-    def run_repl_command(self) -> None:
-        raw = self.repl_var.get().strip()
-        if not raw:
-            return
-        if not self._console_history or self._console_history[-1] != raw:
-            self._console_history.append(raw)
-        self._console_history_idx = -1
-        self.repl_var.set("")
-
-        mode = "exec"
-        try:
-            ast.parse(raw, mode="eval")
-            mode = "eval"
-        except SyntaxError:
-            mode = "exec"
-
-        res = self._eval_in_session(raw, mode=mode)
-        formatted = self._format_session_result(f">>> {raw}", res)
-        self.append_eval_output(formatted)
-
-    # --- Git Console ---
-    def _parse_git_args(self, raw_cmd: str) -> list[str]:
-        tokens = shlex.split(raw_cmd.strip(), posix=(os.name != "nt"))
-        if tokens and tokens[0].lower() == "git":
-            tokens = tokens[1:]
-        return tokens
-
-    def _on_git_cmd_history_up(self, _event=None) -> str:
-        if not self._git_history:
-            return "break"
-        if self._git_history_idx == -1:
-            self._git_history_idx = len(self._git_history) - 1
-        elif self._git_history_idx > 0:
-            self._git_history_idx -= 1
-        self.git_cmd_var.set(self._git_history[self._git_history_idx])
-        self.git_cmd_entry.icursor(tk.END)
-        return "break"
-
-    def _on_git_cmd_history_down(self, _event=None) -> str:
-        if not self._git_history or self._git_history_idx == -1:
-            return "break"
-        if self._git_history_idx < len(self._git_history) - 1:
-            self._git_history_idx += 1
-            self.git_cmd_var.set(self._git_history[self._git_history_idx])
-        else:
-            self._git_history_idx = -1
-            self.git_cmd_var.set("")
-        self.git_cmd_entry.icursor(tk.END)
-        return "break"
-
-    def run_git_console_command(self) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-        if self._git_busy:
-            messagebox.showinfo("Git Busy", "Another Git command is already running.")
-            return
-
-        raw_cmd = self.git_cmd_var.get().strip()
-        if not raw_cmd:
-            return
-
-        try:
-            args = self._parse_git_args(raw_cmd)
-        except ValueError as exc:
-            self.append_git_output(f"Invalid Git command syntax:\n{exc}")
-            return
-
-        if not args:
-            return
-
-        if not self._git_history or self._git_history[-1] != raw_cmd:
-            self._git_history.append(raw_cmd)
-        self._git_history_idx = -1
-        self.git_cmd_var.set("")
-
-        reload_on_ok = args[0] in {"pull", "checkout", "switch", "merge", "rebase", "stash", "reset", "cherry-pick"}
-        repo_path = self.repo_root
-        self._git_busy = True
-        self.git_run_btn.config(state=tk.DISABLED)
-        self.append_git_output(f"$ git {' '.join(args)} ...")
-
-        def worker() -> None:
-            try:
-                proc = subprocess.run(
-                    ["git", *args],
-                    cwd=str(repo_path),
-                    capture_output=True,
-                    text=True,
-                    timeout=60,
-                    **_hidden_subprocess_kwargs(),
-                )
-                parts = [f"$ git {' '.join(args)}"]
-                if proc.stdout:
-                    parts.append(proc.stdout.rstrip())
-                if proc.stderr:
-                    parts.append(f"--- STDERR ---\n{proc.stderr.rstrip()}")
-                parts.append(f"[Exit code: {proc.returncode}]")
-                output_text = "\n".join(parts)
-                ok = proc.returncode == 0
-            except FileNotFoundError:
-                output_text = "Git executable was not found on PATH."
-                ok = False
-            except subprocess.TimeoutExpired:
-                output_text = "Git command timed out after 60 seconds."
-                ok = False
-            except OSError as exc:
-                output_text = f"Failed to run git command:\n{exc}"
-                ok = False
-
-            self.root.after(0, lambda: self._finish_git_console(output_text, ok, reload_on_ok))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _finish_git_console(self, output_text: str, ok: bool, reload_tabs_on_success: bool) -> None:
-        self._git_busy = False
-        self.git_run_btn.config(state=tk.NORMAL)
-        self.append_git_output(output_text)
-        if self.repo_root:
-            self._refresh_repo_tree(force_snapshot=True)
-        if ok and reload_tabs_on_success:
-            self._reload_clean_open_tabs()
-
     def _reload_clean_open_tabs(self) -> None:
         self._sync_current_buffer()
         for path, state in list(self.open_tabs.items()):
+            if state.get("virtual"):
+                continue  # (or preserve in _remap_open_tabs)
+                
             if not state["dirty"] and path.is_file():
                 try:
                     fresh = path.read_text(encoding="utf-8")
@@ -4000,93 +2687,6 @@ class PyLaghuIDE:
                     self.editor.edit_modified(False)
                     self._sync_line_numbers()
                     self._apply_syntax_highlighting()
-
-    # --- Execution Engine (Cells, Step Line, Selection, Full File) ---
-    def _build_run_env(self) -> dict[str, str]:
-        env = os.environ.copy()
-        if self.repo_root:
-            existing_pythonpath = env.get("PYTHONPATH", "")
-            env["PYTHONPATH"] = (
-                f"{self.repo_root}{os.pathsep}{existing_pythonpath}"
-                if existing_pythonpath
-                else str(self.repo_root)
-            )
-
-        venv_root = self._active_venv_root()
-        if venv_root:
-            env["VIRTUAL_ENV"] = str(venv_root)
-            scripts_dir = str(self.selected_python.parent)
-            env["PATH"] = f"{scripts_dir}{os.pathsep}{env.get('PATH', '')}"
-            env.pop("PYTHONHOME", None)
-
-        return env
-
-    def _stop_session(self) -> None:
-        if self._session_proc and self._session_proc.poll() is None:
-            try:
-                self._session_proc.terminate()
-                self._session_proc.wait(timeout=2)
-            except Exception:
-                try:
-                    self._session_proc.kill()
-                except Exception:
-                    pass
-        self._session_proc = None
-        self._session_python = None
-        self._session_repo = None
-
-    def _ensure_session(self) -> subprocess.Popen[str] | None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return None
-        if not self.selected_python.is_file():
-            messagebox.showerror("Missing Interpreter", f"Interpreter not found:\n{self.selected_python}")
-            return None
-
-        if (
-            self._session_proc is None
-            or self._session_proc.poll() is not None
-            or self._session_python != self.selected_python
-            or self._session_repo != self.repo_root
-        ):
-            self._stop_session()
-            self._session_proc = subprocess.Popen(
-                [str(self.selected_python), "-u", "-c", SESSION_RUNNER_CODE],
-                cwd=str(self.repo_root),
-                env=self._build_run_env(),
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                bufsize=1,
-                **_hidden_subprocess_kwargs(),
-            )
-            self._session_python = self.selected_python
-            self._session_repo = self.repo_root
-
-        return self._session_proc
-
-    def _eval_in_session(self, code: str, mode: str = "exec", timeout: float = 20.0) -> dict:
-        res = self._send_session_msg({"cmd": "exec", "code": code, "mode": mode}, timeout=timeout)
-        self.refresh_session_vars()
-        return res
-
-    def reset_session(self) -> None:
-        self._stop_session()
-        self._step_line = self._get_cursor_line()
-        self._highlight_step_line(None)
-        self.var_tree.delete(*self.var_tree.get_children())
-        self.append_output("[Kernel reset — namespace & variables cleared]")
-
-    def _format_session_result(self, header: str, res: dict) -> str:
-        parts = [header]
-        if res.get("stdout"):
-            parts.append(res["stdout"].rstrip())
-        if res.get("stderr"):
-            parts.append(f"--- STDERR ---\n{res['stderr'].rstrip()}")
-        if res.get("error"):
-            parts.append(f"--- ERROR ---\n{res['error'].rstrip()}")
-        return "\n".join(parts)
 
     def _get_current_cell_range(self) -> tuple[int, int]:
         lines = self.editor.get("1.0", "end-1c").splitlines()
@@ -4109,194 +2709,6 @@ class PyLaghuIDE:
 
         return (start, end)
 
-    def run_current_cell(self, advance: bool = False) -> None:
-        if not self.repo_root or not self.current_path:
-            messagebox.showwarning("No File Open", "Open a project folder and select a file first.")
-            return
-
-        self._sync_current_buffer()
-        lines = self.editor.get("1.0", "end-1c").splitlines()
-        total = len(lines)
-        if total == 0:
-            return
-
-        start_ln, end_ln = self._get_current_cell_range()
-        cell_lines = lines[start_ln - 1 : end_ln]
-        code = textwrap.dedent("\n".join(cell_lines))
-        header = f"[Cell lines {start_ln}-{end_ln}]"
-        res = self._eval_in_session(code, mode="exec")
-        self.append_output(self._format_session_result(header, res))
-
-        if advance and end_ln < total:
-            next_ln = end_ln + 1
-            self.editor.mark_set(tk.INSERT, f"{next_ln}.0")
-            self.editor.see(f"{next_ln}.0")
-            self._highlight_active_cell()
-            self._update_cursor_status()
-
-    def step_next_line(self) -> None:
-        if not self.repo_root or not self.current_path:
-            messagebox.showwarning("No File Open", "Open a project folder and select a file first.")
-            return
-
-        self._sync_current_buffer()
-        lines = self.editor.get("1.0", "end-1c").splitlines()
-        total_lines = len(lines)
-        if total_lines == 0:
-            return
-
-        if self._step_file != self.current_path:
-            self._step_file = self.current_path
-            self._step_line = self._get_cursor_line()
-
-        while self._step_line <= total_lines:
-            line_text = lines[self._step_line - 1]
-            stripped = line_text.strip()
-            if not stripped or stripped.startswith("#"):
-                self._step_line += 1
-                continue
-
-            current_lineno = self._step_line
-            self._highlight_step_line(current_lineno)
-
-            res = self._eval_in_session(line_text, mode="exec")
-            if not res.get("ok") and not res.get("stdout") and stripped:
-                try:
-                    ast.parse(stripped, mode="eval")
-                    eval_res = self._eval_in_session(stripped, mode="eval")
-                    if eval_res.get("ok"):
-                        res = eval_res
-                except SyntaxError:
-                    pass
-
-            formatted = self._format_session_result(f"[Step line {current_lineno}] {stripped}", res)
-            self.append_output(formatted)
-
-            self._step_line += 1
-            if self._step_line <= total_lines:
-                self._highlight_step_line(self._step_line)
-            return
-
-        self._highlight_step_line(None)
-        self.append_output("[Reached end of file]")
-
-    def run_selected_lines(self) -> None:
-        if not self.repo_root or not self.current_path:
-            messagebox.showwarning("No File Open", "Open a project folder and select a file first.")
-            return
-
-        self._sync_current_buffer()
-        sel_ranges = self.editor.tag_ranges("sel")
-        if sel_ranges:
-            start_line = int(str(sel_ranges[0]).split(".")[0])
-            end_line = int(str(sel_ranges[1]).split(".")[0])
-            snippet = self.editor.get(f"{start_line}.0", f"{end_line}.end")
-            header = f"[Selection lines {start_line}-{end_line}]"
-        else:
-            line_no = self._get_cursor_line()
-            snippet = self.editor.get(f"{line_no}.0", f"{line_no}.end")
-            header = f"[Current line {line_no}]"
-
-        if not snippet.strip():
-            return
-
-        dedented = textwrap.dedent(snippet)
-        res = self._eval_in_session(dedented, mode="exec")
-        self.append_output(self._format_session_result(header, res))
-
-    def stop_running_file(self) -> None:
-        proc = self._run_file_proc
-        if proc and proc.poll() is None:
-            try:
-                proc.terminate()
-                proc.wait(timeout=2)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-        self._run_file_proc = None
-        self._run_file_busy = False
-        self.run_file_btn.config(state=tk.NORMAL)
-        self.stop_run_btn.config(state=tk.DISABLED)
-
-    def run_active_file(self) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-        if not self.current_path or self.current_path.suffix != ".py":
-            messagebox.showwarning("Select a Python Script", "Open a .py file to run.")
-            return
-        if not self.selected_python.is_file():
-            messagebox.showerror("Missing Interpreter", f"Interpreter not found:\n{self.selected_python}")
-            return
-        if self._run_file_busy:
-            messagebox.showinfo("Process Running", "A script is already running. Click Stop first.")
-            return
-
-        self.save_all_dirty()
-        script_path = self.current_path
-        repo_dir = self.repo_root
-        env = self._build_run_env()
-        source_text = self.editor.get("1.0", "end-1c")
-
-        uses_streamlit = bool(re.search(r"\bimport\s+streamlit\b|\bfrom\s+streamlit\b", source_text))
-        cmd = (
-            [str(self.selected_python), "-m", "streamlit", "run", str(script_path)]
-            if uses_streamlit
-            else [str(self.selected_python), "-u", str(script_path)]
-        )
-
-        self._run_file_busy = True
-        self.run_file_btn.config(state=tk.DISABLED)
-        self.stop_run_btn.config(state=tk.NORMAL)
-        self.append_output(f"[Run File: {script_path.name}] (running in background — UI stays responsive)")
-
-        def worker() -> None:
-            try:
-                proc = subprocess.Popen(
-                    cmd,
-                    cwd=str(repo_dir),
-                    env=env,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    **_hidden_subprocess_kwargs(),
-                )
-                self._run_file_proc = proc
-
-                def stream_pipe(pipe, prefix: str) -> None:
-                    if not pipe:
-                        return
-                    for line in iter(pipe.readline, ""):
-                        txt = line.rstrip("\r\n")
-                        if txt:
-                            self.root.after(0, lambda m=f"{prefix}{txt}": self.append_output(m))
-                    pipe.close()
-
-                t_out = threading.Thread(target=stream_pipe, args=(proc.stdout, ""), daemon=True)
-                t_err = threading.Thread(target=stream_pipe, args=(proc.stderr, "[STDERR] "), daemon=True)
-                t_out.start()
-                t_err.start()
-
-                rc = proc.wait()
-                t_out.join(timeout=2)
-                t_err.join(timeout=2)
-                msg = f"[Exit code: {rc} — {script_path.name}]"
-            except OSError as exc:
-                msg = f"Failed to start Python process:\n{exc}"
-
-            self.root.after(0, lambda m=msg: self._finish_run_file(m))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _finish_run_file(self, status_msg: str) -> None:
-        self._run_file_proc = None
-        self._run_file_busy = False
-        self.run_file_btn.config(state=tk.NORMAL)
-        self.stop_run_btn.config(state=tk.DISABLED)
-        self.append_output(status_msg)
-
     def _on_close(self) -> None:
         if self._auto_refresh_after_id is not None:
             try:
@@ -4305,7 +2717,10 @@ class PyLaghuIDE:
                 pass
         self._close_autocomplete()
         self._sync_current_buffer()
-        dirty_files = [p for p, s in self.open_tabs.items() if s["dirty"]]
+        dirty_files = [
+            p for p, s in self.open_tabs.items()
+            if s["dirty"] and not s.get("virtual")
+        ]
         if dirty_files:
             choice = messagebox.askyesnocancel(
                 "Unsaved Changes",
