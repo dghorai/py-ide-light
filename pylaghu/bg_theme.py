@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import scrolledtext, ttk
+from tkinter import ttk  # scrolledtext
 
 from .consts import THEMES, save_theme_choice
 

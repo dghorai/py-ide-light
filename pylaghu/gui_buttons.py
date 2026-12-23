@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import ast
-import os
+# import os
 from pathlib import Path
 import re
 import shutil
@@ -101,54 +101,7 @@ class ActionsMixin:
         )
         if selected:
             self._set_selected_python(Path(selected), persist=True)
-
-    def create_repo_venv(self) -> None:
-        if not self.repo_root:
-            messagebox.showwarning("No Folder Open", "Open a project folder first.")
-            return
-        if self._creating_venv:
-            return
-
-        target_venv = self.repo_root / ".venv"
-        if target_venv.exists():
-            messagebox.showinfo("Already Exists", f"{target_venv} already exists. Detecting interpreter...")
-            self.detect_repo_venv(prefer_saved=False)
-            return
-
-        self._creating_venv = True
-        self.create_venv_btn.config(state=tk.DISABLED)
-        self.write_output(f"Creating virtual environment at {target_venv}...\n")
-
-        def worker() -> None:
-            try:
-                proc = subprocess.run(
-                    [sys.executable, "-m", "venv", str(target_venv)],
-                    cwd=str(self.repo_root),
-                    capture_output=True,
-                    text=True,
-                    **_hidden_subprocess_kwargs(),
-                )
-            except OSError as exc:
-                err = str(exc)
-                self.root.after(0, lambda: self._finish_create_venv(False, err, target_venv))
-                return
-
-            detail = proc.stdout + (f"\n--- STDERR ---\n{proc.stderr}" if proc.stderr else "")
-            self.root.after(0, lambda: self._finish_create_venv(proc.returncode == 0, detail, target_venv))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _finish_create_venv(self, ok: bool, detail: str, target_venv: Path) -> None:
-        self._creating_venv = False
-        self.create_venv_btn.config(state=tk.NORMAL)
-        if ok:
-            if self.repo_root:
-                self._refresh_repo_tree(force_snapshot=True)
-            self.detect_repo_venv(prefer_saved=False)
-            self.write_output(f"Virtual environment ready at {target_venv}\n{detail}".strip())
-        else:
-            self.write_output(f"Failed to create virtual environment:\n{detail}")
-
+            
     # --- Project, File & Folder Actions ---
     def load_repo(self, folder: Path) -> None:
         self._close_autocomplete()
