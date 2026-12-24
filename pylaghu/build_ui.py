@@ -10,16 +10,35 @@ from .gui_buttons import ActionsMixin
 from .gui_session import SessionMixin
 from .create_venv import CreateVirtualEnv
 from .open_defn import OpenDefn
+from .debugger import CodeDebugger
+from .find_replace import FindReplaceController
 from .consts import THEMES
 
 
 class BuildUI(
     ThemeMixin, SessionMixin, ActionsMixin, 
-    CreateVirtualEnv, OpenDefn
+    CreateVirtualEnv, OpenDefn, CodeDebugger
 ):
     def _on_editor_copy(self, _event: tk.Event | None = None) -> None:
         self._suppress_autocomplete_until = time.monotonic() + 0.15
         self._close_autocomplete()
+    
+    def _on_editor_text_modified(self) -> None:
+        self._sync_current_buffer()
+        self._sync_line_numbers()
+        self._schedule_syntax_highlighting(delay_ms=20)
+    
+    def open_find_bar(self) -> None:
+        if hasattr(self, "_find_controller") and self._find_controller is not None:
+            self._find_controller.open_find_bar()
+
+    def open_replace_bar(self) -> None:
+        if hasattr(self, "_find_controller") and self._find_controller is not None:
+            self._find_controller.open_replace_bar()
+
+    def close_find_bar(self) -> None:
+        if hasattr(self, "_find_controller") and self._find_controller is not None:
+            self._find_controller.close_bar()
         
     def _build_ui(self) -> None:
         t = self.theme
@@ -231,7 +250,7 @@ class BuildUI(
         self.tab_bar.pack(fill=tk.X)
     
         # Find & Replace bar (hidden until toggled via menu/button; no 'f'/'F' key interception)
-        self._build_find_bar(editor_container)
+        # self._build_find_bar(editor_container)
     
         editor_body = tk.Frame(editor_container, bg=t["panel_bg"])
         editor_body.pack(fill=tk.BOTH, expand=True)
@@ -278,12 +297,24 @@ class BuildUI(
         editor_hsb = ttk.Scrollbar(editor_body, orient=tk.HORIZONTAL, command=self.editor.xview)
         self.editor.configure(yscrollcommand=self._on_editor_yscroll, xscrollcommand=editor_hsb.set)
         self.line_numbers.configure(yscrollcommand=self._on_line_numbers_yscroll)
+        self.line_numbers.bind("<Button-1>", self.on_line_numbers_click)  # for debug
     
         self.editor.grid(row=0, column=1, sticky="nsew")
         editor_vsb.grid(row=0, column=2, sticky="ns")
         editor_hsb.grid(row=1, column=1, sticky="ew")
         editor_body.rowconfigure(0, weight=1)
         editor_body.columnconfigure(1, weight=1)
+        
+        # Build controller after self.editor exists, anchored before editor_body
+        self._find_controller = FindReplaceController(
+            editor=self.editor,
+            theme=t,
+            make_flat_entry=self._make_flat_entry,
+            make_flat_button=self._make_flat_button,
+            on_cursor_moved=self._on_cursor_moved,
+            on_text_modified=self._on_editor_text_modified,
+        )
+        self._find_controller.build(parent=editor_container, anchor_before=editor_body)
     
         # Editor right-click context menu
         self.editor_menu = tk.Menu(self.editor, tearoff=0, bg=t["panel_bg"], fg=t["text_primary"], bd=0, relief=tk.FLAT)
@@ -488,7 +519,7 @@ class BuildUI(
         eval_tab = tk.Frame(right_notebook, bg=t["panel_bg"])
         right_notebook.add(eval_tab, text="Python Console (Eval)")
         self._panel_frames.append(eval_tab)
-    
+        
         eval_header = tk.Frame(eval_tab, bg=t["panel_bg"])
         eval_header.pack(fill=tk.X, padx=8, pady=(8, 4))
         self._panel_frames.append(eval_header)
@@ -536,3 +567,6 @@ class BuildUI(
         self._sync_line_numbers()
         self.editor.bind("<Control-Button-1>", self._on_editor_ctrl_click)
         self.editor.bind("<Command-Button-1>", self._on_editor_ctrl_click)
+        
+        # Tab (iv): Debug
+        self._build_debugger_tab(self.right_notebook)

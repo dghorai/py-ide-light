@@ -126,6 +126,9 @@ class PyLaghuIDE(BuildUI):
         self._replace_var = tk.StringVar()
         self._find_matches: list[tuple[str, str]] = []
         self._find_idx: int = -1
+        
+        # Debug
+        self._init_debugger_state()
 
         self._configure_flat_theme()
         self._build_ui()
@@ -463,190 +466,7 @@ class PyLaghuIDE(BuildUI):
         self._on_cursor_moved()
         self._schedule_syntax_highlighting(delay_ms=20)
         return "break"
-
-    # --- In-Editor Find & Replace Bar (no 'f'/'F' key interception) ---
-    def _build_find_bar(self, parent: tk.Frame) -> None:
-        t = self.theme
-        bar = tk.Frame(parent, bg=t["subtle_bg"], relief=tk.FLAT, bd=0, highlightthickness=0)
-
-        row1 = tk.Frame(bar, bg=t["subtle_bg"])
-        row1.pack(fill=tk.X, padx=6, pady=(4, 2))
-        lbl = tk.Label(row1, text="Find:", font=("Segoe UI", 9, "bold"), bg=t["subtle_bg"], fg=t["text_primary"])
-        lbl.pack(side=tk.LEFT, padx=(2, 4))
-
-        entry = self._make_flat_entry(row1, self._find_var, font=("Consolas", 10))
-        entry.configure(width=28)
-        entry.pack(side=tk.LEFT, padx=(0, 4), ipady=2)
-        entry.bind("<Return>", lambda _e: self.find_next_match())
-        entry.bind("<Shift-Return>", lambda _e: self.find_prev_match())
-        entry.bind("<Escape>", lambda _e: self.close_find_bar())
-        self._find_var.trace_add("write", lambda *_args: self._update_find_matches(select_first=True))
-
-        self._make_flat_button(row1, "Prev", self.find_prev_match, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
-        self._make_flat_button(row1, "Next", self.find_next_match, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
-        self._find_count_label = tk.Label(row1, text="0 matches", font=("Consolas", 9), bg=t["subtle_bg"], fg=t["text_muted"])
-        self._find_count_label.pack(side=tk.LEFT, padx=6)
-        self._make_flat_button(row1, "x", self.close_find_bar, padx=6, pady=2).pack(side=tk.RIGHT, padx=2)
-
-        row2 = tk.Frame(bar, bg=t["subtle_bg"])
-        row2.pack(fill=tk.X, padx=6, pady=(0, 4))
-        rep_lbl = tk.Label(row2, text="Replace:", font=("Segoe UI", 9, "bold"), bg=t["subtle_bg"], fg=t["text_primary"])
-        rep_lbl.pack(side=tk.LEFT, padx=(2, 4))
-
-        rep_entry = self._make_flat_entry(row2, self._replace_var, font=("Consolas", 10))
-        rep_entry.configure(width=28)
-        rep_entry.pack(side=tk.LEFT, padx=(0, 4), ipady=2)
-        rep_entry.bind("<Return>", lambda _e: self.replace_current_match())
-        rep_entry.bind("<Escape>", lambda _e: self.close_find_bar())
-
-        self._make_flat_button(row2, "Replace", self.replace_current_match, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
-        self._make_flat_button(row2, "Replace All", self.replace_all_matches, padx=8, pady=2).pack(side=tk.LEFT, padx=2)
-
-        self._find_bar = bar
-        self._find_entry = entry
-        self._replace_entry = rep_entry
-
-    def open_find_bar(self) -> None:
-        if self._find_bar is None:
-            return
-        sel_ranges = self.editor.tag_ranges("sel")
-        if sel_ranges:
-            selected_text = self.editor.get(sel_ranges[0], sel_ranges[1])
-            if selected_text and "\n" not in selected_text:
-                self._find_var.set(selected_text)
-        if not self._find_bar.winfo_manager():
-            self._find_bar.pack(fill=tk.X, before=self._editor_body)
-        self._find_entry.focus_set()
-        self._find_entry.select_range(0, tk.END)
-        self._update_find_matches(select_first=True)
-
-    def open_replace_bar(self) -> None:
-        self.open_find_bar()
-        if hasattr(self, "_replace_entry") and self._replace_entry.winfo_exists():
-            self._replace_entry.focus_set()
-            self._replace_entry.select_range(0, tk.END)
-
-    def close_find_bar(self) -> None:
-        self.editor.tag_remove("find_match", "1.0", tk.END)
-        self.editor.tag_remove("current_find_match", "1.0", tk.END)
-        self._find_matches = []
-        self._find_idx = -1
-        if self._find_bar is not None and self._find_bar.winfo_manager():
-            self._find_bar.pack_forget()
-        self.editor.focus_set()
-
-    def _update_find_matches(self, select_first: bool = False) -> None:
-        self.editor.tag_remove("find_match", "1.0", tk.END)
-        self.editor.tag_remove("current_find_match", "1.0", tk.END)
-        self._find_matches = []
-        self._find_idx = -1
-
-        query = self._find_var.get()
-        if not query:
-            self._find_count_label.config(text="0 matches")
-            return
-
-        start = "1.0"
-        while True:
-            pos = self.editor.search(query, start, stopindex=tk.END, nocase=True)
-            if not pos:
-                break
-            end = f"{pos}+{len(query)}c"
-            self.editor.tag_add("find_match", pos, end)
-            self._find_matches.append((pos, end))
-            start = end
-
-        self.editor.tag_raise("find_match")
-        self.editor.tag_raise("sel")
-        total = len(self._find_matches)
-        if total == 0:
-            self._find_count_label.config(text="0 matches")
-            return
-
-        if select_first:
-            self._find_idx = 0
-            self._focus_find_match(0)
-        else:
-            self._find_count_label.config(text=f"{total} matches")
-
-    def _focus_find_match(self, idx: int) -> None:
-        if not self._find_matches:
-            return
-        idx %= len(self._find_matches)
-        self._find_idx = idx
-        start, end = self._find_matches[idx]
-
-        self.editor.tag_remove("current_find_match", "1.0", tk.END)
-        self.editor.tag_add("current_find_match", start, end)
-        self.editor.tag_raise("find_match")
-        self.editor.tag_raise("current_find_match")
-        self.editor.tag_raise("sel")
-
-        self.editor.mark_set(tk.INSERT, end)
-        self.editor.see(start)
-        self._find_count_label.config(text=f"{idx + 1} of {len(self._find_matches)}")
-        self._on_cursor_moved()
-
-    def find_next_match(self) -> None:
-        if not self._find_matches:
-            self._update_find_matches(select_first=True)
-            return
-        self._focus_find_match(self._find_idx + 1)
-
-    def find_prev_match(self) -> None:
-        if not self._find_matches:
-            self._update_find_matches(select_first=True)
-            return
-        self._focus_find_match(self._find_idx - 1)
-
-    def replace_current_match(self) -> None:
-        query = self._find_var.get()
-        if not query:
-            return
-        if not self._find_matches:
-            self._update_find_matches(select_first=True)
-            if not self._find_matches:
-                return
-
-        idx = self._find_idx if 0 <= self._find_idx < len(self._find_matches) else 0
-        start, end = self._find_matches[idx]
-        replacement = self._replace_var.get()
-
-        self.editor.delete(start, end)
-        self.editor.insert(start, replacement)
-        self.editor.mark_set(tk.INSERT, f"{start}+{len(replacement)}c")
-        self._sync_current_buffer()
-        self._sync_line_numbers()
-        self._schedule_syntax_highlighting(delay_ms=20)
-        self._update_find_matches(select_first=False)
-        if self._find_matches:
-            self._focus_find_match(min(idx, len(self._find_matches) - 1))
-
-    def replace_all_matches(self) -> None:
-        query = self._find_var.get()
-        if not query:
-            return
-        replacement = self._replace_var.get()
-        source = self.editor.get("1.0", "end-1c")
-        pattern = re.compile(re.escape(query), re.IGNORECASE)
-        new_source, count = pattern.subn(replacement, source)
-        if count == 0:
-            self._find_count_label.config(text="0 matches")
-            return
-
-        cur = self.editor.index(tk.INSERT)
-        self.editor.delete("1.0", tk.END)
-        self.editor.insert("1.0", new_source)
-        try:
-            self.editor.mark_set(tk.INSERT, cur)
-        except tk.TclError:
-            pass
-        self._sync_current_buffer()
-        self._sync_line_numbers()
-        self._schedule_syntax_highlighting(delay_ms=20)
-        self._update_find_matches(select_first=False)
-        self._find_count_label.config(text=f"Replaced {count}")
-
+    
     # --- Files Tab Right-Click Menu: New File, New Folder, Rename, Move & Delete ---
     def _resolve_dir_from_item(self, item_id: str) -> Path | None:
         if not self.repo_root or not item_id:
@@ -2127,6 +1947,7 @@ class PyLaghuIDE(BuildUI):
             if choice:
                 self.save_all_dirty()
         self.stop_running_file()
+        self.stop_debugger()  # for debug
         self._stop_session()
         self.root.destroy()
 

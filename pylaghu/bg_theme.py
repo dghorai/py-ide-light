@@ -239,6 +239,7 @@ class ThemeMixin:
 
         if hasattr(self, "line_numbers") and self.line_numbers.winfo_exists():
             self.line_numbers.configure(bg=t["subtle_bg"], fg=t["text_muted"])
+            self._render_breakpoints_in_gutter()  # for debug
 
         if hasattr(self, "editor") and self.editor.winfo_exists():
             self.editor.configure(bg=t["panel_bg"], fg=t["text_primary"], insertbackground=t["text_primary"])
