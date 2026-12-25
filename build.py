@@ -39,7 +39,7 @@ CONFIG = {
     "onefile": True,
     "windowed": True,
     "include_platform_suffix": True,  # Appends e.g. _win11_64bit to output name
-    "icon": "docs/python_icon.png",  # Supports .ico directly; converts .svg, .png, .jpg, etc.
+    "icon": "docs/app_icon.png",  # Supports .ico directly; converts .svg, .png, .jpg, etc.
     "hidden_imports": [
         "tkinter",
         "tkinter.ttk",
