@@ -207,6 +207,212 @@ THEMES: dict[str, dict] = {
     },
 }
 
+DEBUGGER_RUNNER_CODE = r"""
+import bdb
+import io
+import json
+import os
+import sys
+import traceback
+
+SCRIPT_PATH = os.path.abspath(sys.argv[1])
+INITIAL_BREAKPOINTS = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
+
+
+def send_event(payload):
+    sys.__stdout__.write(json.dumps(payload) + "\n")
+    sys.__stdout__.flush()
+
+
+def safe_repr(val, limit=140):
+    try:
+        txt = repr(val)
+    except Exception as exc:
+        txt = f"<repr error: {exc}>"
+    return txt.replace("\n", " ")[:limit]
+
+
+def summarize_mapping(mapping, limit=120):
+    items = []
+    for k, v in mapping.items():
+        if str(k).startswith("__"):
+            continue
+        tname = type(v).__name__
+        mod = type(v).__module__
+        full_type = f"{mod}.{tname}" if mod and mod != "builtins" else tname
+        size = "-"
+        if hasattr(v, "shape"):
+            size = str(getattr(v, "shape"))
+        elif isinstance(v, (dict, list, tuple, set)):
+            size = f"{len(v)}"
+        items.append({
+            "name": str(k),
+            "type": full_type,
+            "size": size,
+            "value": safe_repr(v, limit=limit),
+        })
+    items.sort(key=lambda x: x["name"].lower())
+    return items[:limit]
+
+
+class StreamRedirector(io.TextIOBase):
+    def __init__(self, stream_name):
+        self.stream_name = stream_name
+
+    def write(self, s):
+        if s:
+            send_event({"event": "output", "stream": self.stream_name, "text": s})
+        return len(s)
+
+    def flush(self):
+        pass
+
+
+class PyLaghuDebugger(bdb.Bdb):
+    def __init__(self, breakpoints_by_file):
+        super().__init__()
+        self.breakpoints_by_file = {}
+        self.paused = False
+        self.apply_breakpoints(breakpoints_by_file)
+
+    def apply_breakpoints(self, breakpoints_by_file):
+        for fname in list(self.breaks.keys()):
+            self.clear_all_file_breaks(fname)
+        self.breakpoints_by_file = {}
+        for fpath, lines in (breakpoints_by_file or {}).items():
+            norm = os.path.abspath(fpath)
+            valid_lines = sorted({int(ln) for ln in lines if int(ln) >= 1})
+            self.breakpoints_by_file[norm] = valid_lines
+            for ln in valid_lines:
+                self.set_break(norm, ln)
+
+    def user_line(self, frame):
+        fname = os.path.abspath(frame.f_code.co_filename)
+        if fname == "<string>":
+            return
+        self._wait_at_frame(frame, event="pause", error=None)
+
+    def user_return(self, frame, retval):
+        fname = os.path.abspath(frame.f_code.co_filename)
+        if fname == SCRIPT_PATH:
+            send_event({"event": "return", "file": fname, "line": frame.f_lineno, "value": safe_repr(retval)})
+
+    def user_exception(self, frame, exc_info):
+        exc_type, exc_val, tb = exc_info
+        formatted = "".join(traceback.format_exception(exc_type, exc_val, tb))
+        self._wait_at_frame(frame, event="exception", error=formatted)
+
+    def _serialize_stack(self, frame):
+        stack, _idx = self.get_stack(frame, None)
+        frames = []
+        for f, lineno in stack:
+            code = f.f_code
+            frames.append({
+                "file": os.path.abspath(code.co_filename),
+                "func": code.co_name,
+                "line": int(lineno),
+            })
+        return frames
+
+    def _wait_at_frame(self, frame, event, error):
+        fname = os.path.abspath(frame.f_code.co_filename)
+        stack = self._serialize_stack(frame)
+        locals_summary = summarize_mapping(frame.f_locals)
+        globals_summary = summarize_mapping(frame.f_globals)
+
+        send_event({
+            "event": event,
+            "file": fname,
+            "line": int(frame.f_lineno),
+            "func": frame.f_code.co_name,
+            "stack": stack,
+            "locals": locals_summary,
+            "globals": globals_summary,
+            "error": error,
+        })
+
+        self.paused = True
+        while True:
+            raw = sys.__stdin__.readline()
+            if not raw:
+                self.set_quit()
+                return
+            raw = raw.strip()
+            if not raw:
+                continue
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+
+            cmd = msg.get("cmd")
+            if cmd == "set_breakpoints":
+                self.apply_breakpoints(msg.get("breakpoints", {}))
+            elif cmd == "step_over":
+                self.paused = False
+                self.set_next(frame)
+                return
+            elif cmd == "step_into":
+                self.paused = False
+                self.set_step()
+                return
+            elif cmd == "step_out":
+                self.paused = False
+                self.set_return(frame)
+                return
+            elif cmd == "continue":
+                self.paused = False
+                self.set_continue()
+                return
+            elif cmd == "eval":
+                expr = msg.get("expr", "")
+                try:
+                    val = eval(expr, frame.f_globals, frame.f_locals)
+                    send_event({"event": "eval_result", "ok": True, "expr": expr, "value": safe_repr(val, 500)})
+                except Exception as exc:
+                    send_event({"event": "eval_result", "ok": False, "expr": expr, "error": str(exc)})
+            elif cmd == "stop":
+                self.paused = False
+                self.set_quit()
+                return
+
+
+def main():
+    sys.stdout = StreamRedirector("stdout")
+    sys.stderr = StreamRedirector("stderr")
+
+    script_dir = os.path.dirname(SCRIPT_PATH)
+    if script_dir and script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+
+    debugger = PyLaghuDebugger(INITIAL_BREAKPOINTS)
+    with open(SCRIPT_PATH, "r", encoding="utf-8") as f:
+        source = f.read()
+
+    globs = {
+        "__name__": "__main__",
+        "__file__": SCRIPT_PATH,
+        "__package__": None,
+    }
+    code_obj = compile(source, SCRIPT_PATH, "exec")
+
+    exit_code = 0
+    fatal_error = None
+    try:
+        debugger.run(code_obj, globals=globs, locals=globs)
+    except bdb.BdbQuit:
+        exit_code = 0
+    except Exception:
+        exit_code = 1
+        fatal_error = traceback.format_exc()
+
+    send_event({"event": "exit", "code": exit_code, "error": fatal_error})
+
+
+if __name__ == "__main__":
+    main()
+"""
+
 DEFAULT_THEME_NAME = "Light Slate"
 
 AUTO_CLOSE_PAIRS: dict[str, str] = {

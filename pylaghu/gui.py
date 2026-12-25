@@ -39,6 +39,7 @@ from .consts import (
     load_saved_theme,
 )
 from .build_ui import BuildUI
+from .app_icon import apply_window_icon
 
 
 def log_exception(exc_type: type[BaseException], exc_value: BaseException, exc_tb: object) -> None:
@@ -57,6 +58,7 @@ class PyLaghuIDE(BuildUI):
         self.current_theme_name = load_saved_theme()
         self.theme = THEMES[self.current_theme_name]
         self.root.title(f"PyLaghu v{__version__} — Lightweight Python IDE")
+        apply_window_icon(self.root, "../docs/app_icon.png")
         self.root.geometry("1380x840")
         self.root.configure(bg=self.theme["surface_bg"])
 

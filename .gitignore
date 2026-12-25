@@ -208,6 +208,12 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Editor / IDE / OS files
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
 # Ruff stuff:
 .ruff_cache/
 
@@ -228,4 +234,11 @@ pylaghu/pylaghu_error.log
 pylaghu/pylaghu_theme.json
 pylaghu/pylaghu_venvs.json
 .ipynb_checkpoints
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Others
 tmp/*
