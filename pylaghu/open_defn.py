@@ -21,7 +21,7 @@ class OpenDefn:
         except (OSError, UnicodeDecodeError):
             return None
 
-    def _open_definition_in_editable_tab(self, symbol: str) -> bool:
+    def _open_definition_in_editable_tab(self, symbol: str, origin_index: str | None = None) -> bool:
         source = self.editor.get("1.0", "end-1c")
         current_file = self.current_path.resolve() if self.current_path else None
 
@@ -63,6 +63,16 @@ class OpenDefn:
 
         _kind_label, _snippet, start_line = found
 
+        # Record the exact origin before switching away from the current file
+        if origin_index:
+            try:
+                self.editor.mark_set(tk.INSERT, origin_index)
+            except tk.TclError:
+                pass
+        self.record_nav_location()
+        if hasattr(self, "_sync_current_buffer"):
+            self._sync_current_buffer()
+
         if target_file not in self.open_tabs:
             full_content = source if target_file == current_file else self._load_or_get_file_content(target_file)
             if full_content is None:
@@ -73,6 +83,8 @@ class OpenDefn:
                 "virtual": False,
                 "label": target_file.name,
                 "source_path": target_file,
+                "cursor": "1.0",
+                "yview": 0.0,
             }
 
         self.switch_to_file(target_file)
@@ -88,7 +100,48 @@ class OpenDefn:
         sym = self._symbol_at_index(idx)
         if not sym:
             return None
-        if self._open_definition_in_editable_tab(sym):
+        if self._open_definition_in_editable_tab(sym, origin_index=idx):
             return "break"
         self.append_output(f"[Go to definition] Could not find source for '{sym}'")
         return None
+
+    def _nav_stack(self) -> list[tuple[Path, str, float]]:
+        stack = getattr(self, "_nav_history", None)
+        if stack is None:
+            stack = []
+            self._nav_history = stack
+        return stack
+
+    def record_nav_location(self) -> None:
+        if self.current_path and self.editor.winfo_exists():
+            path = self.current_path.resolve()
+            cursor = self.editor.index(tk.INSERT)
+            top_frac = float(self.editor.yview()[0])
+            stack = self._nav_stack()
+            loc = (path, cursor, top_frac)
+            if not stack or stack[-1][0] != path or stack[-1][1] != cursor:
+                stack.append(loc)
+
+    def navigate_back(self) -> bool:
+        stack = self._nav_stack()
+        while stack:
+            path, cursor, top_frac = stack.pop()
+            resolved = path.resolve()
+            if resolved in self.open_tabs or resolved.is_file():
+                if resolved not in self.open_tabs:
+                    self.open_file_in_tab(resolved)
+                else:
+                    self.switch_to_file(resolved)
+                try:
+                    self.editor.mark_set(tk.INSERT, cursor)
+                    self.editor.yview_moveto(top_frac)
+                    self.editor.see(cursor)
+                except tk.TclError:
+                    pass
+                if resolved in self.open_tabs:
+                    self.open_tabs[resolved]["cursor"] = self.editor.index(tk.INSERT)
+                    self.open_tabs[resolved]["yview"] = float(self.editor.yview()[0])
+                self._on_cursor_moved()
+                self._sync_line_numbers()
+                return True
+        return False

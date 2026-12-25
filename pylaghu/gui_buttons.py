@@ -379,6 +379,85 @@ class ActionsMixin:
 
         self._close_tabs_under_path(target_resolved)
         self._refresh_repo_tree(force_snapshot=True, expand_paths={target_resolved.parent})
+    
+    def copy_file_or_folder(self, target_override: Path | None = None) -> None:
+        if not self.repo_root:
+            messagebox.showwarning("No Folder Open", "Open a project folder first.")
+            return
+
+        target = target_override
+        if target is None:
+            sel = self.tree.selection()
+            if sel:
+                target = self._resolve_path_from_item(sel[0])
+        if target is None:
+            return
+
+        target_resolved = target.resolve()
+        repo_resolved = self.repo_root.resolve()
+        if target_resolved == repo_resolved:
+            messagebox.showwarning("Cannot Copy Root", "You cannot copy the open project root folder.")
+            return
+        if not target_resolved.exists():
+            return
+
+        self._clipboard_path = target_resolved
+
+    def _unique_copy_destination(self, dest_folder: Path, source_path: Path) -> Path:
+        candidate = (dest_folder / source_path.name).resolve()
+        if not candidate.exists():
+            return candidate
+
+        stem = source_path.stem if source_path.is_file() else source_path.name
+        suffix = source_path.suffix if source_path.is_file() else ""
+        idx = 1
+        while True:
+            name = f"{stem}_copy{'' if idx == 1 else f'_{idx}'}{suffix}"
+            candidate = (dest_folder / name).resolve()
+            if not candidate.exists():
+                return candidate
+            idx += 1
+
+    def paste_file_or_folder(self, dest_dir_override: Path | None = None) -> None:
+        if not self.repo_root:
+            messagebox.showwarning("No Folder Open", "Open a project folder first.")
+            return
+
+        src = self._clipboard_path
+        if not src or not src.exists():
+            messagebox.showinfo("Clipboard Empty", "Copy a file or folder first.")
+            return
+
+        repo_resolved = self.repo_root.resolve()
+        dest_dir = (dest_dir_override or repo_resolved).resolve()
+        if dest_dir.is_file():
+            dest_dir = dest_dir.parent
+
+        try:
+            dest_dir.relative_to(repo_resolved)
+        except ValueError:
+            messagebox.showwarning("Outside Project", "Can only paste inside the open project folder.")
+            return
+
+        src_resolved = src.resolve()
+        if src_resolved.is_dir() and (dest_dir == src_resolved or dest_dir.is_relative_to(src_resolved)):
+            messagebox.showwarning("Invalid Paste", "Cannot paste a folder into itself or its subfolder.")
+            return
+
+        dest_path = self._unique_copy_destination(dest_dir, src_resolved)
+        try:
+            if src_resolved.is_dir():
+                shutil.copytree(src_resolved, dest_path)
+            else:
+                shutil.copy2(src_resolved, dest_path)
+        except OSError as exc:
+            messagebox.showerror("Paste Error", f"Could not paste '{src_resolved.name}':\n{exc}")
+            return
+
+        self._refresh_repo_tree(force_snapshot=True, expand_paths={dest_dir, dest_path})
+        if dest_path.is_file():
+            self.open_file_in_tab(dest_path)
+            self.editor.focus_set()
 
     def create_new_folder_dialog(self, base_dir_override: Path | None = None) -> None:
         if not self.repo_root:

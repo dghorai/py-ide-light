@@ -38,6 +38,9 @@ class FindReplaceController:
         self._replace_entry: Optional[tk.Entry] = None
         self._find_count_label: Optional[tk.Label] = None
         self._anchor_widget: Optional[tk.Misc] = None
+        
+        self._match_word_var = tk.BooleanVar(value=True)
+        self._case_sensitive_var = tk.BooleanVar(value=False)
 
         self._find_var.trace_add("write", lambda *_args: self._update_find_matches(select_first=True))
 
@@ -49,6 +52,19 @@ class FindReplaceController:
 
         row1 = tk.Frame(bar, bg=t["subtle_bg"])
         row1.pack(fill=tk.X, padx=6, pady=(4, 4))
+        tk.Checkbutton(
+            row1, text="Word", variable=self._match_word_var,
+            command=lambda: self._update_find_matches(select_first=False),
+            bg=t["subtle_bg"], fg=t["text_primary"], selectcolor=t["panel_bg"],
+            activebackground=t["subtle_bg"], bd=0, highlightthickness=0,
+        ).pack(side=tk.LEFT, padx=(6, 2))
+        
+        tk.Checkbutton(
+            row1, text="Case", variable=self._case_sensitive_var,
+            command=lambda: self._update_find_matches(select_first=False),
+            bg=t["subtle_bg"], fg=t["text_primary"], selectcolor=t["panel_bg"],
+            activebackground=t["subtle_bg"], bd=0, highlightthickness=0,
+        ).pack(side=tk.LEFT, padx=2)
         lbl = tk.Label(row1, text="Find:", font=("Segoe UI", 9, "bold"), bg=t["subtle_bg"], fg=t["text_primary"])
         lbl.pack(side=tk.LEFT, padx=(2, 4))
 
@@ -147,35 +163,43 @@ class FindReplaceController:
     def _set_count_text(self, text: str) -> None:
         if self._find_count_label is not None and self._find_count_label.winfo_exists():
             self._find_count_label.config(text=text)
-
+    
+    def _compile_query_pattern(self, query: str) -> re.Pattern[str]:
+        escaped = re.escape(query)
+        if self._match_word_var.get():
+            prefix = r"(?<![A-Za-z0-9_])" if re.match(r"[A-Za-z0-9_]", query[0]) else ""
+            suffix = r"(?![A-Za-z0-9_])" if re.match(r"[A-Za-z0-9_]", query[-1]) else ""
+            escaped = f"{prefix}{escaped}{suffix}"
+        flags = 0 if self._case_sensitive_var.get() else re.IGNORECASE
+        return re.compile(escaped, flags)
+        
     def _update_find_matches(self, select_first: bool = False) -> None:
         self.editor.tag_remove("find_match", "1.0", tk.END)
         self.editor.tag_remove("current_find_match", "1.0", tk.END)
         self._find_matches = []
         self._find_idx = -1
-
+    
         query = self._find_var.get()
         if not query:
             self._set_count_text("0 matches")
             return
-
-        start = "1.0"
-        while True:
-            pos = self.editor.search(query, start, stopindex=tk.END, nocase=True)
-            if not pos:
-                break
-            end = f"{pos}+{len(query)}c"
-            self.editor.tag_add("find_match", pos, end)
-            self._find_matches.append((pos, end))
-            start = end
-
+    
+        source = self.editor.get("1.0", "end-1c")
+        pattern = self._compile_query_pattern(query)
+    
+        for m in pattern.finditer(source):
+            start = f"1.0+{m.start()}c"
+            end = f"1.0+{m.end()}c"
+            self.editor.tag_add("find_match", start, end)
+            self._find_matches.append((start, end))
+    
         self.editor.tag_raise("find_match")
         self.editor.tag_raise("sel")
         total = len(self._find_matches)
         if total == 0:
             self._set_count_text("0 matches")
             return
-
+    
         if select_first:
             self._find_idx = 0
             self._focus_find_match(0)
@@ -239,12 +263,12 @@ class FindReplaceController:
             return
         replacement = self._replace_var.get()
         source = self.editor.get("1.0", "end-1c")
-        pattern = re.compile(re.escape(query), re.IGNORECASE)
+        pattern = self._compile_query_pattern(query)
         new_source, count = pattern.subn(replacement, source)
         if count == 0:
             self._set_count_text("0 matches")
             return
-
+    
         cur = self.editor.index(tk.INSERT)
         self.editor.delete("1.0", tk.END)
         self.editor.insert("1.0", new_source)

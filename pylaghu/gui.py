@@ -120,6 +120,12 @@ class PyLaghuIDE(BuildUI):
         self._ac_dot_index: str = ""
         self._context_target_dir: Path | None = None
         self._context_target_item: Path | None = None
+        
+        # Right-click - copy / pase (File panel)
+        self._context_target_dir: Path | None = None
+        self._context_target_item: Path | None = None
+        self._clipboard_path: Path | None = None
+        
         self._suppress_autocomplete_until: float = 0.0
 
         # In-editor Find & Replace bar state (no keyboard 'f'/'F' interception)
@@ -129,11 +135,43 @@ class PyLaghuIDE(BuildUI):
         self._find_matches: list[tuple[str, str]] = []
         self._find_idx: int = -1
         
+        # Ctrl+Click event
+        self._nav_history: list[tuple[Path, str, float]] = []
+        
         # Debug
         self._init_debugger_state()
 
         self._configure_flat_theme()
         self._build_ui()
+        
+        # # ----- PRINT ONLY -------
+        # for seq in self.editor.bind():
+        #     cmd = self.editor.bind(seq)
+        #     if "comment" in cmd.lower() or "slash" in seq.lower():
+        #         print("EDITOR BIND:", seq, "->", cmd)
+        
+        # for seq in self.editor.bind_class("Text"):
+        #     cmd = self.editor.bind_class("Text", seq)
+        #     if "comment" in cmd.lower() or "slash" in seq.lower():
+        #         print("TEXT CLASS BIND:", seq, "->", cmd)
+        
+        # print(self.editor.bindtags())
+        
+        # for tag in (".", "all"):
+        #     for seq in self.root.bind_class(tag):
+        #         cmd = self.root.bind_class(tag, seq)
+        #         if any(k in (seq + " " + cmd).lower() for k in ("slash", "comment", "mod1", "alt")):
+        #             print(tag, seq, "->", cmd)
+        
+        # self.editor.bind(
+        #     "<KeyPress-slash>",
+        #     lambda e: print("SLASH:", repr(e.char), e.keysym, "state=", hex(e.state)),
+        #     add="+",
+        # )
+        
+        # # -------------DONE----------------
+        
+        
         self.apply_theme(self.current_theme_name, persist=False)
         self._update_env_label()
         self._bind_shortcuts()
@@ -244,6 +282,7 @@ class PyLaghuIDE(BuildUI):
         self.root.bind("<Control-i>", lambda _e: self.inspect_symbol_at_cursor())
         self.root.bind("<Control-s>", lambda _e: self.save_current_file())
         self.root.bind("<Command-s>", lambda _e: self.save_current_file())
+        self.root.bind("<Alt-Left>", lambda _e: ("break" if self.navigate_back() else None))
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
     # --- Editor Context Menu Actions ---
@@ -432,9 +471,18 @@ class PyLaghuIDE(BuildUI):
         self._on_cursor_moved()
         self._sync_line_numbers()
         self._schedule_syntax_highlighting(delay_ms=20)
-        return "break"
-
-    def toggle_comment_selection(self, _event=None) -> str:
+        return "break"    
+    
+    def toggle_comment_selection(self, event: tk.Event | None = None) -> str:
+        if event is not None:
+            keysym = getattr(event, "keysym", "")
+            state = getattr(event, "state", 0)
+            # Tk modifier masks vary slightly by platform: Control is 0x4, Command/Mod1/Mod2 can appear on macOS/X11
+            has_ctrl = bool(state & 0x4)
+            has_cmd_or_meta = bool(state & 0x100000)
+            if keysym in {"slash", "question", "KP_Divide"} and not (has_ctrl or has_cmd_or_meta):
+                return None
+            
         sel_ranges = self.editor.tag_ranges("sel")
         if sel_ranges:
             start_line = int(str(sel_ranges[0]).split(".")[0])
@@ -468,6 +516,7 @@ class PyLaghuIDE(BuildUI):
         self._on_cursor_moved()
         self._schedule_syntax_highlighting(delay_ms=20)
         return "break"
+    
     
     # --- Files Tab Right-Click Menu: New File, New Folder, Rename, Move & Delete ---
     def _resolve_dir_from_item(self, item_id: str) -> Path | None:
@@ -507,6 +556,14 @@ class PyLaghuIDE(BuildUI):
         self.files_menu.entryconfigure("Rename...", state=item_state)
         self.files_menu.entryconfigure("Move To...", state=item_state)
         self.files_menu.entryconfigure("Delete", state=item_state)
+        
+        has_clipboard = bool(self._clipboard_path and self._clipboard_path.exists())
+        self.files_menu.entryconfigure("Copy", state=item_state)
+        self.files_menu.entryconfigure(
+            "Paste",
+            state=(tk.NORMAL if (has_clipboard and self._context_target_dir) else tk.DISABLED),
+        )
+        
         try:
             self.files_menu.tk_popup(event.x_root, event.y_root)
         finally:
@@ -1745,8 +1802,18 @@ class PyLaghuIDE(BuildUI):
             close_btn.pack(side=tk.LEFT)
 
     def _sync_current_buffer(self) -> None:
-        if self.current_path and self.current_path in self.open_tabs:
-            self.open_tabs[self.current_path]["content"] = self.editor.get("1.0", "end-1c")
+        if not self.current_path or not self.editor.winfo_exists():
+            return
+        key = self.current_path.resolve() if self.current_path not in self.open_tabs else self.current_path
+        state = self.open_tabs.get(key)
+        if state is None:
+            return
+        try:
+            state["content"] = self.editor.get("1.0", "end-1c")
+            state["cursor"] = self.editor.index(tk.INSERT)
+            state["yview"] = float(self.editor.yview()[0])
+        except tk.TclError:
+            pass
 
     def _on_editor_modified(self, _event=None) -> None:
         if self.editor.edit_modified():
@@ -1762,12 +1829,25 @@ class PyLaghuIDE(BuildUI):
         self._close_autocomplete()
         self._sync_current_buffer()
         self.current_path = path
-        content = self.open_tabs[path]["content"]
+        state = self.open_tabs[path]
         self.editor.delete("1.0", tk.END)
-        self.editor.insert("1.0", content)
+        self.editor.insert("1.0", state["content"])
         self.editor.edit_modified(False)
+
+        saved_cursor = state.get("cursor", "1.0")
+        saved_yview = state.get("yview")
+        try:
+            self.editor.mark_set(tk.INSERT, saved_cursor)
+            self.editor.update_idletasks()
+            if saved_yview is not None:
+                self.editor.yview_moveto(float(saved_yview))
+            else:
+                self.editor.see(saved_cursor)
+        except tk.TclError:
+            pass
+
         self._step_file = path
-        self._step_line = 1
+        self._step_line = int(str(self.editor.index(tk.INSERT)).split(".")[0])
         self._highlight_step_line(None)
         self._highlight_active_cell()
         self._sync_line_numbers()
@@ -1775,31 +1855,37 @@ class PyLaghuIDE(BuildUI):
         self._render_tabs()
 
     def close_tab(self, path: Path) -> None:
-        if path not in self.open_tabs:
+        key = path if path in self.open_tabs else path.resolve()
+        if key not in self.open_tabs:
             return
-        state = self.open_tabs[path]
+        state = self.open_tabs[key]
         self._close_autocomplete()
-        if path == self.current_path:
+        if key == self.current_path:
             self._sync_current_buffer()
 
         if state.get("dirty") and not state.get("virtual"):
             choice = messagebox.askyesnocancel(
                 "Unsaved Changes",
-                f"Save changes to {path.name} before closing?",
+                f"Save changes to {key.name} before closing?",
             )
             if choice is None:
                 return
-            if choice and not state.get("virtual"):
-                self._write_path(path, state["content"])
+            if choice and not self._write_path(key, state["content"]):
+                return
 
-        del self.open_tabs[path]
-        if self.current_path == path:
-            self.current_path = next(iter(self.open_tabs), None)
+        del self.open_tabs[key]
+        if self.current_path == key:
+            next_path = next(iter(self.open_tabs), None)
+            self.current_path = None
+            if next_path is not None:
+                self.switch_to_file(next_path)
+                return
             self.editor.delete("1.0", tk.END)
-            if self.current_path:
-                self.editor.insert("1.0", self.open_tabs[self.current_path]["content"])
-                self.editor.edit_modified(False)
-                self._apply_syntax_highlighting()
+            self.editor.edit_modified(False)
+            self._step_line = 1
+            self._step_file = None
+            self._highlight_step_line(None)
+            self._highlight_active_cell()
             self._sync_line_numbers()
 
         self._render_tabs()
